@@ -446,7 +446,7 @@ function drawScreen(c){
   stex.needsUpdate=true;
 }
 const NAMES={A:{first:'Gus',full:'Gus Grey'},B:{first:'June',full:'June Sunny'}};
-const rename=t=>SETMODE?t.replace(/Barry Metric|Sunny Skye|\bBarry\b|\bSunny\b/g,m=>m=='Barry Metric'?NAMES.A.full:m=='Sunny Skye'?NAMES.B.full:m=='Barry'?NAMES.A.first:NAMES.B.first):t;
+const rename=t=>SETMODE?t.replace(/Barry Metric|Sunny Skye|\bBarry\b|(?<!June )\bSunny\b/g,m=>m=='Barry Metric'?NAMES.A.full:m=='Sunny Skye'?NAMES.B.full:m=='Barry'?NAMES.A.first:NAMES.B.first):t;
 function loadSet(){
   if(!THREE.GLTFLoader||OPTS.has('oldset')){loadModel(A,MODELS.A);loadModel(B,MODELS.B);return}
   const st=t=>{const e=$('setstatus');if(e)e.textContent=t};
