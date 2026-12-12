@@ -166,7 +166,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 4</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 5</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -199,6 +199,7 @@ const WMO={0:"Clear skies",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"F
 const cat=c=>c<=1?'clear':c==2?'partly':c==3?'cloud':c<=48?'fog':c<=67||(c>=80&&c<=82)?'rain':c<=86?'snow':'storm';
 const toF=c=>Math.round(c*9/5+32);
 const OPTS=new Set(location.hash.slice(1).split(/[&,]/));
+const IOS_DEV=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let UF=(()=>{if(OPTS.has('celsius'))return false;if(OPTS.has('fahrenheit'))return true;try{return localStorage.getItem('ywl-unit')!=='C'}catch(e){return true}})();
 const U=c=>UF?toF(c):Math.round(c),UL=()=>UF?'°F':'°C';
 const windSay=c=>UF?`${Math.round(c.wind*.621)} miles an hour`:`${c.wind} kilometers an hour`;
@@ -454,7 +455,7 @@ function loadSet(){
     scene.children.slice().forEach(o=>{if(o.isLight)scene.remove(o);else o.visible=false});
     scene.add(root);scene.background=new THREE.Color('#081226');scene.fog=null;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-    const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const IOS=IOS_DEV;
     if(THREE.RoomEnvironment&&!IOS&&!OPTS.has('noenv')){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
     if(IOS)scene.add(new THREE.AmbientLight('#ffffff',.35));
     scene.add(new THREE.HemisphereLight('#cfe0ff','#3b2a1c',.45));
@@ -988,6 +989,7 @@ const spoken=t=>t.replace(/yourweather\.live/g,'your weather dot live');
 const vs=t=>{$('vstatus').textContent=t};
 async function loadKokoro(){
   if(OPTS.has('basicvoices')){vs('Using basic voices');return}
+  if(IOS_DEV&&!OPTS.has('neural')){vs('Using iPhone/iPad voices');return}
   try{
     const m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
     const prog=p=>{if(p&&p.status=='progress'&&p.total)vs(`Loading anchor voices… ${Math.round(p.loaded/p.total*100)}%`)};
@@ -1028,17 +1030,23 @@ async function speakKokoro(l){
 }
 function speakBasic(l){
   const words=l.text.split(/\s+/).length,est=Math.max(1800,words*360);
-  if(!sound||!tts||!voices.length)return wait(est);
+  if(!sound||!tts)return wait(est);
+  if(!voices.length)loadV();
   return new Promise(res=>{
     let done=false;const fin=()=>{if(!done){done=true;clearTimeout(w);res()}};
-    const u=new SpeechSynthesisUtterance(spoken(l.text));const v=voiceFor(l.who);if(v)u.voice=v;
+    const u=new SpeechSynthesisUtterance(spoken(rename(l.text)));const v=voices.length?voiceFor(l.who):null;if(v)u.voice=v;u.lang='en-US';ENGINE='built-in'+(v?' ('+v.name+')':' (default)');
     u.pitch=l.who=='A'?.82:1.12;u.rate=l.who=='A'?1:1.06;
     u.onboundary=()=>{(l.who=='A'?A:B).pulse=1};u.onend=fin;u.onerror=fin;
     const w=setTimeout(()=>{speechSynthesis.cancel();fin()},words*650+5000);
     speechSynthesis.speak(u);
   });
 }
-async function speak(l){if(K.ready&&sound&&await speakKokoro(l))return;await speakBasic(l)}
+let ENGINE='none';
+function showDiag(){
+  const d=document.createElement('div');d.id='diag';d.style.cssText='position:absolute;right:56px;bottom:140px;z-index:6;background:#000c;color:#fff;font:600 22px/1.3 Barlow,sans-serif;padding:10px 14px;border-radius:8px;max-width:760px';$('stage').append(d);
+  const t0=Date.now();const iv=setInterval(()=>{const c=K.ctx;d.textContent=`Sound check · audio ${c?c.state:'none'} · voice ${ENGINE} · device voices ${voices.length} · speaking ${tts?speechSynthesis.speaking:'n/a'} · sound ${sound?'on':'off'}`;if(Date.now()-t0>90000){clearInterval(iv);d.remove()}},500);
+}
+async function speak(l){if(K.ready&&sound){ENGINE='neural';if(await speakKokoro(l))return}await speakBasic(l)}
 async function show(){
   let seg=nextSeg();
   for(;;){
@@ -1073,7 +1081,7 @@ function setUnit(f){UF=f;try{localStorage.setItem('ywl-unit',f?'F':'C')}catch(e)
 $('uF').addEventListener('click',()=>setUnit(true));$('uC').addEventListener('click',()=>setUnit(false));
 $('uF').setAttribute('aria-pressed',UF);$('uC').setAttribute('aria-pressed',!UF);
 function begin(){if(started)return;started=true;$('start').style.display='none';
-  unlockAudio();if(tts){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}show()}
+  unlockAudio();if(tts){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Live.');u.volume=.05;u.rate=1.4;speechSynthesis.speak(u)}catch(e){}}showDiag();show()}
 $('go').addEventListener('click',begin);
 $('mute').addEventListener('click',()=>{sound=!sound;$('mute').textContent=sound?'Sound on':'Sound off';if(!sound&&tts)speechSynthesis.cancel()});
 for(const w of['A','B']){
