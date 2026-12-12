@@ -278,14 +278,40 @@ const B=anchor({x:.4,style:'sunny',name:'SUNNY SKYE',suit:'#e9eef5',tie:'#36c5f0
 const globeTilt=new THREE.Group();globeTilt.position.set(3.3,2.35,-1.2);scene.add(globeTilt);
 const globe=new THREE.Group();globeTilt.add(globe);
 const GR=1.35;
-(()=>{const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const x=cv.getContext('2d');
-  const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1d7fc2');g.addColorStop(.5,'#0f5f99');g.addColorStop(1,'#1d7fc2');x.fillStyle=g;x.fillRect(0,0,1024,512);
-  x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=2;for(let i=1;i<12;i++){x.beginPath();x.moveTo(i*1024/12,0);x.lineTo(i*1024/12,512);x.stroke()}for(let i=1;i<6;i++){x.beginPath();x.moveTo(0,i*512/6);x.lineTo(1024,i*512/6);x.stroke()}
-  x.strokeStyle='rgba(255,210,90,.6)';x.lineWidth=3;x.beginPath();x.moveTo(0,256);x.lineTo(1024,256);x.stroke();
-  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;
-  mesh(new THREE.SphereGeometry(GR,48,32),M('#ffffff',{map:t,roughness:.35,metalness:.1}),0,0,0,globe);
-  mesh(new THREE.SphereGeometry(GR*1.06,32,24),new THREE.MeshBasicMaterial({color:'#36c5f0',transparent:true,opacity:.12,side:THREE.BackSide}),0,0,0,globeTilt);
-})();
+const gcv=document.createElement('canvas');gcv.width=2048;gcv.height=1024;
+const gtex=new THREE.CanvasTexture(gcv);gtex.encoding=THREE.sRGBEncoding;gtex.anisotropy=4;
+function drawGlobe(land){
+  const x=gcv.getContext('2d'),W=2048,H=1024,X=lon=>(lon+180)/360*W,Y=lat=>(90-lat)/180*H;
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1d7fc2');g.addColorStop(.5,'#0f5f99');g.addColorStop(1,'#1d7fc2');x.fillStyle=g;x.fillRect(0,0,W,H);
+  if(land){
+    x.fillStyle='#6cc070';x.strokeStyle='#e9f7d8';x.lineWidth=2.5;x.lineJoin='round';
+    for(const poly of land){
+      for(const off of[-360,0,360]){
+        x.beginPath();
+        for(const ring of poly){let prev=null,adj=0;const u=ring.map(([lo,la])=>{if(prev!==null){const d=lo-prev;if(d>180)adj-=360;else if(d<-180)adj+=360}prev=lo;return[lo+adj+off,la]});
+          if(Math.abs(u[u.length-1][0]-u[0][0])>300){const pole=u.reduce((s,q)=>s+q[1],0)<0?-90:90;u.push([u[u.length-1][0],pole],[u[0][0],pole])}
+          u.forEach(([lo,la],i)=>i?x.lineTo(X(lo),Y(la)):x.moveTo(X(lo),Y(la)));x.closePath()}
+        x.fill('evenodd');x.stroke();
+      }
+    }
+  }
+  x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=2;
+  for(let i=1;i<12;i++){x.beginPath();x.moveTo(i*W/12,0);x.lineTo(i*W/12,H);x.stroke()}
+  for(let i=1;i<6;i++){x.beginPath();x.moveTo(0,i*H/6);x.lineTo(W,i*H/6);x.stroke()}
+  x.strokeStyle='rgba(255,210,90,.6)';x.lineWidth=4;x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();
+  gtex.needsUpdate=true;
+}
+function topoRings(t){
+  const tr=t.transform;
+  const arcs=t.arcs.map(a=>{let px=0,py=0;return a.map(p=>tr?(px+=p[0],py+=p[1],[px*tr.scale[0]+tr.translate[0],py*tr.scale[1]+tr.translate[1]]):p)});
+  const ring=r=>{const out=[];r.forEach((i,k)=>{let a=i<0?arcs[~i].slice().reverse():arcs[i];if(k)a=a.slice(1);out.push(...a)});return out};
+  const polys=[];const geo=g=>{if(!g)return;if(g.type=='GeometryCollection')g.geometries.forEach(geo);else if(g.type=='Polygon')polys.push(g.arcs.map(ring));else if(g.type=='MultiPolygon')g.arcs.forEach(p=>polys.push(p.map(ring)))};
+  geo(t.objects.land);return polys;
+}
+drawGlobe(null);
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-50m.json').then(r=>r.json()).then(t=>drawGlobe(topoRings(t))).catch(e=>console.warn('Globe land map unavailable',e));
+mesh(new THREE.SphereGeometry(GR,64,48),M('#ffffff',{map:gtex,roughness:.45,metalness:.05}),0,0,0,globe);
+mesh(new THREE.SphereGeometry(GR*1.06,32,24),new THREE.MeshBasicMaterial({color:'#36c5f0',transparent:true,opacity:.12,side:THREE.BackSide}),0,0,0,globeTilt);
 const ll=(lat,lon,r)=>{const u=(lon+180)/360,v=(90-lat)/180;return new THREE.Vector3(-r*Math.cos(u*2*Math.PI)*Math.sin(v*Math.PI),r*Math.cos(v*Math.PI),r*Math.sin(u*2*Math.PI)*Math.sin(v*Math.PI))};
 const dotGeo=new THREE.SphereGeometry(.035,10,8),dotMat=new THREE.MeshBasicMaterial({color:'#ffffff'});
 CITIES.forEach(c=>{c.v=ll(c.lat,c.lon,GR);const d=new THREE.Mesh(dotGeo,dotMat);d.position.copy(c.v);globe.add(d)});
