@@ -39,6 +39,10 @@ To change the set, edit it in Blender, then re-export with the conversion script
 
 City forecasts with place facts, the Doppler 9000 radar (live RainViewer frames on a CARTO map), the Forecast-O-Matic 5-day chart, the Big Board hot/cold rankings, weather facts, banter and the lightning round.
 
+## Sound effects
+
+`assets/sfx/` holds ten effects made with ElevenLabs (about 8 credits each), loudness-matched: jingle, radar (Doppler 9000), breaking (alert), fire (Hot Takes), sparkle (Weatherscopes), vault (History Vault), sleigh (Christmas Holiday Desk), airport (Travel Desk), swoosh (SoCal Desk and city intros) and thunder (stormy cities and storm alerts). If a file is missing, the studio falls back to synthesized tones.
+
 ## Data
 
 - Forecasts and air quality: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, attribution in the site footer)

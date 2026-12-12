@@ -173,7 +173,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 8</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 9</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -986,8 +986,21 @@ function showFact(f){
   $('fact').querySelector('.tx').textContent=f[1];
 }
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+/* sound effects made with ElevenLabs (assets/sfx), with the synthesized stingers below as a fallback */
+const SFX={},SFX_NAMES=['jingle','radar','breaking','fire','sparkle','vault','sleigh','airport','swoosh','thunder'],SFX_GAIN={swoosh:.45,thunder:.7,breaking:.8};
+let sfxLoading=false;
+function loadSfx(){
+  const ctx=K.ctx;if(!ctx||sfxLoading)return;sfxLoading=true;
+  SFX_NAMES.forEach(n=>fetch(`../assets/sfx/${n}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>ctx.decodeAudioData(b)).then(buf=>{SFX[n]=buf}).catch(()=>{}));
+}
+function playSfx(n){
+  const ctx=K.ctx;if(!ctx||!sound||!SFX[n])return false;
+  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=SFX[n];g.gain.value=SFX_GAIN[n]||.65;src.connect(g);g.connect(ctx.destination);src.start();return true;
+}
 /* synthesized stingers: no audio files needed */
 function sting(kind){
+  if(playSfx(kind))return;
+  kind={radar:'whoosh',swoosh:'whoosh',breaking:'alarm',thunder:'whoosh',fire:'jingle2',sparkle:'jingle2'}[kind]||kind;
   const ctx=K.ctx;if(!ctx||!sound)return;const t=ctx.currentTime,out=ctx.createGain();out.gain.value=.18;out.connect(ctx.destination);
   const tone=(f,st,d,type='triangle',v=1)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t+st);g.gain.linearRampToValueAtTime(v,t+st+.02);g.gain.exponentialRampToValueAtTime(.001,t+st+d);o.connect(g);g.connect(out);o.start(t+st);o.stop(t+st+d+.05)};
   if(kind=='alarm'){for(let i=0;i<4;i++){tone(880,i*.3,.14,'square',.5);tone(660,i*.3+.15,.14,'square',.5)}return}
@@ -999,13 +1012,13 @@ function showCardG(big,small,lab,tx){$('gcard').innerHTML=`<div class="fc"><div 
 function showTravel(g){$('travel').innerHTML=`<div class="tv"><div class="col go"><h3>PACK YOUR BAGS</h3><div class="city"></div><div class="wx">${icon(g.go.code,g.go.day,110)}<span></span></div></div><div class="col no"><h3>DO NOT GO</h3><div class="city"></div><div class="wx">${icon(g.no.code,g.no.day,110)}<span></span></div></div></div>`;
   const c=$('travel').querySelectorAll('.city'),w=$('travel').querySelectorAll('.wx span');c[0].textContent=g.go.name;c[1].textContent=g.no.name;w[0].textContent=`${U(g.go.t)}${UL()} · ${WMO[g.go.code]}`;w[1].textContent=`${U(g.no.t)}${UL()} · ${WMO[g.no.code]}`}
 let bkOn=false;
-function showBreaking(g){if(!bkOn){bkOn=true;sting('alarm')}$('bktx').textContent=`${g.city.name.toUpperCase()} · ${WMO[g.city.code]||''} · ${U(g.city.t)}${UL()}`;$('breaking').classList.add('on')}
+function showBreaking(g){if(!bkOn){bkOn=true;sting('breaking');if(g.city&&g.city.code>=95)setTimeout(()=>sting('thunder'),1400)}$('bktx').textContent=`${g.city.name.toUpperCase()} · ${WMO[g.city.code]||''} · ${U(g.city.t)}${UL()}`;$('breaking').classList.add('on')}
 function hideBreaking(){if(!bkOn)return;bkOn=false;$('breaking').classList.remove('on')}
 let gfxKey=null;
 function showGfx(g){
   const key=g.type+(g.city?g.city.name:'')+(g.fact?g.fact[0]:'')+(g.take||'')+(g.signs?g.signs.length:'');
   if(key===gfxKey)return;gfxKey=key;
-  const panel=['history','holiday','hottake','scope'].includes(g.type)?'gcard':g.type;sting(g.type=='radar'?'whoosh':g.type=='hottake'||g.type=='scope'?'jingle2':'jingle');
+  const panel=['history','holiday','hottake','scope'].includes(g.type)?'gcard':g.type;sting({radar:'radar',hottake:'fire',scope:'sparkle',history:'vault',holiday:g.h&&g.h.k=='xmas'?'sleigh':'jingle',travel:'airport',socal:'swoosh'}[g.type]||'jingle');
   document.querySelectorAll('.gp').forEach(p=>p.classList.toggle('on',p.id==panel));
   $('gtitle').textContent=GT[g.type];const isR=g.type=='radar';$('glogo').style.display=isR?'block':'none';$('gtitle').style.display=isR?'none':'';$('gfx').classList.add('on');$('card').style.visibility='hidden';
   if(g.type=='radar')showRadar(g.city);else if(g.type=='chart')showChart(g.city);else if(g.type=='rank')showRank();
@@ -1057,7 +1070,7 @@ async function loadKokoro(){
 let unlocked=false;
 function unlockAudio(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  const ctx=audioCtx();if(!ctx||unlocked)return;unlocked=true;
+  const ctx=audioCtx();if(ctx)loadSfx();if(!ctx||unlocked)return;unlocked=true;
   try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
 }
 function audioCtx(){
@@ -1108,6 +1121,7 @@ async function show(){
       const a=l.who=='A'?A:B,o=l.who=='A'?B:A;
       a.talk=true;o.talk=false;if(l.gest)a.gest=2.2;
       if(l.gfx)showGfx(l.gfx);else hideGfx();
+      if(!l.gfx&&!l.breaking&&l.shot=='globe'&&l.city)sting(cat(l.city.code)=='storm'?'thunder':'swoosh');
       if(l.breaking)showBreaking(l.breaking);else hideBreaking();
       if(l.city)showCard(l.city);cut(l.shot||'wide');
       document.documentElement.style.setProperty('--a',a.color);
