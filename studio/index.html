@@ -479,12 +479,14 @@ function loadSet(){
       const head=sm.skeleton&&sm.skeleton.bones.find(bn=>/^Head(_\d+)?$/.test(bn.name));if(head)head.userData.r0=head.rotation.clone();
       const bn=n=>sm.skeleton.bones.find(b=>new RegExp('^'+n+'(_\\d+)?$').test(b.name));
       const arms={};for(const sd of['R','L']){const x={arm:bn('Arm'+sd),fore:bn('Forearm'+sd),hand:bn('Hand'+sd),cur:{}};[x.arm,x.fore,x.hand].forEach(b=>{if(b)b.userData.q0=b.quaternion.clone()});arms[sd]=x}
+      // the Meshy texture maps mark the puppets as fully metallic: felt isn't metal, and without studio reflections (iPhone/iPad) metal renders black
+      parts[k].forEach(o=>(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m)return;m.metalness=0;m.metalnessMap=null;m.roughness=Math.max(m.roughness||1,.8);m.envMapIntensity=.5;m.needsUpdate=true}));
       const morphs=[].concat(...parts[k].map(o=>morphSet(o)));morphs.forEach(m=>m.o.morphTargetInfluences.fill(0));
       a.model={morphs,head,jaw:null,wrap:null,mixer:null,arms};
       a.name=NAMES[k].full.toUpperCase();
       if(head){const hp=head.getWorldPosition(new THREE.Vector3());SHOTS[k=='A'?'a':'b']={p:new THREE.Vector3(hp.x*.95,hp.y+.8,hp.z+6.6),l:new THREE.Vector3(hp.x,hp.y+.3,hp.z),fov:26}}}
     SETMODE=true;$('card').style.display='none';
-    if(OPTS.has('debug'))window.__ywl={A,B,chars,SHOTS,cut};
+    if(OPTS.has('debug'))window.__ywl={A,B,chars,SHOTS,cut,scene};
     if(cardCity)drawScreen(cardCity);
     cut('wide');st('Studio set loaded');
     console.log('yourweather.live set loaded',Object.keys(chars),screen?'screen ok':'no screen');
