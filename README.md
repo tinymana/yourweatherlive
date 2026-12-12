@@ -22,14 +22,17 @@ Both pages are plain HTML with no build step. Hosting is GitHub Pages from the `
 - **Units:** Fahrenheit by default. Switch on the start screen, or add `#celsius` to the address.
 - **Autostart:** add `#autostart` (for example `/studio/#autostart&celsius`). Chrome still needs one click before it plays sound unless it's launched with autoplay allowed.
 
-## Anchor models
+## Studio set and anchors
 
-Drop `barry.glb` and `sunny.glb` into `assets/anchors/` and they replace the built-in anchors automatically.
+The studio loads `assets/set/yourweather_set.glb`: the curved yourweather.live set with Gus and June, exported from the Blender file `YourWeather_Curved.blend`.
 
-- Format: GLB (binary glTF), facing forward, waist-up or full body. Size doesn't matter; the studio scales them.
-- Mouth: a shape key named like `jawOpen` or `mouthOpen`, or a jaw bone with "jaw" in its name. It flaps in time with the voice, Muppet-style.
-- Optional: a shape key named like `blink`, a bone named `Head`, and an idle animation.
-- Per-model size and position tweaks live in `MODELS` near the top of the anchor code in `studio/index.html`.
+- The puppets were slimmed from about 1M polygons to about 225k for real-time use. The face area kept full detail, along with their bones and all ten lip-sync shapes (MBP, AI, E, O, UQW, FV, L, CDGKNST, Brow raise, Blink).
+- Their seated pose is baked in. The studio turns their heads, flaps their mouths in time with the voice, and adds blinks and brow raises.
+- Camera shots come from the Blender cameras (Studio, Gus, June, Set overview), plus tight head shots and a screen shot.
+- The curved screen shows live forecast graphics drawn on the fly.
+- If the set file can't load, the page falls back to the basic studio. Add `#oldset` to the address to force it.
+
+To change the set, edit it in Blender, then re-export with the conversion script (`tools/convert_set.py`).
 
 ## Show segments
 

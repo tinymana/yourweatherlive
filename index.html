@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:title" content="yourweather.live">
-<meta property="og:description" content="World weather, live 24/7, with AI anchors Barry Metric and Sunny Skye.">
+<meta property="og:description" content="World weather, live 24/7, with puppet anchors Gus and June.">
 <meta property="og:image" content="https://www.yourweather.live/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,7 +78,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
 #alert{display:none;margin-top:16px;background:#c62a12;border-radius:12px;padding:12px 16px;font-weight:600}
 .take{background:#ffffff26;border-radius:18px;padding:20px 22px;backdrop-filter:blur(6px)}
 .take .who{display:flex;align-items:center;gap:12px;font:800 22px/1 "Barlow Condensed"}
-.take .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:800 20px/1 "Barlow Condensed"}
+.take .av{width:52px;height:52px;border-radius:50%;object-fit:cover;border:3px solid #fff;flex:none}
 .take p{font-size:21px;line-height:1.35;margin:12px 0 4px;font-weight:500}
 .btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .pill{border:0;background:#ffffff2e;color:#fff;border-radius:22px;padding:10px 16px;font:700 17px/1 "Barlow Condensed"}
@@ -95,7 +95,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
     <div class="btns" id="saved"></div>
   </div>
   <div class="take">
-    <div class="who"><div class="av" id="av" style="background:#ff6b4a">BM</div><div><span id="anc">Barry Metric</span><div style="font:600 15px/1.2 Barlow;opacity:.85">yourweather.live anchor</div></div></div>
+    <div class="who"><img class="av" id="av" src="assets/set/gus.jpg" alt="" width="46" height="46"><div><span id="anc">Gus</span><div style="font:600 15px/1.2 Barlow;opacity:.85">yourweather.live anchor</div></div></div>
     <p id="quip"></p>
     <div class="btns"><button class="pill" id="locBtn">Use my location</button><button class="pill" id="saveBtn">Save city</button></div>
   </div>
@@ -164,7 +164,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
   </div>
   <div>
     <h2 style="font-size:44px">yourweather.live, on air 24/7</h2>
-    <p>Barry Metric and Sunny Skye cover the whole planet around the clock, one city at a time. Real forecasts, questionable jokes.</p>
+    <p>Gus and June cover the whole planet around the clock, one city at a time. Real forecasts, questionable jokes, zero chill.</p>
     <a class="hbtn watch" id="ytlink" href="https://www.youtube.com/@muppetweather/live" style="display:inline-flex;height:48px;font-size:20px"><i></i>Watch on YouTube</a>
     <p class="note" style="color:#ffffffb0;margin-top:12px">Streaming on YouTube at @muppetweather.</p>
   </div>
@@ -227,7 +227,7 @@ const Q={
   cold:["Cold enough to make your phone battery quit out of spite.","Layers, people. Then layers on top of the layers.","Wear a hat. Your ears will thank you, quietly, because they're frozen."],
   rain:["Umbrella day. Not the cute little one. The big serious one.","The puddles are winning today.","Perfect day to stay in and pretend you're being productive."],
   snow:["Snow day! Somebody's building a snowman and naming it after their boss.","Drive slow, leave early, and respect the snow."],
-  storm:["If you hear thunder, head indoors. Barry, that includes you.","Lightning is nature's way of saying go back inside."],
+  storm:["If you hear thunder, head indoors. Gus, that includes you.","Lightning is nature's way of saying go back inside."],
   fog:["Foggy out there. Drive slow and use your low beams.","Very mysterious. Very detective movie."],
   cloud:["Overcast. The sky is basically buffering.","Gray skies. Very moody. Very indie film."]
 };
@@ -287,7 +287,7 @@ function days(){
 }
 function take(){
   const c=data.current,b=Math.random()<.5;
-  $('anc').textContent=b?'Barry Metric':'Sunny Skye';$('av').textContent=b?'BM':'SS';$('av').style.background=b?'#ff6b4a':'#36c5f0';
+  $('anc').textContent=b?'Gus':'June';$('av').src=b?'assets/set/gus.jpg':'assets/set/june.jpg';
   $('quip').textContent='“'+quipFor(c.weather_code,c.temperature_2m)+'”';
 }
 

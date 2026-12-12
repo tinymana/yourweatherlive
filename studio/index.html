@@ -130,17 +130,19 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 </style>
 <div id="start">
   <img src="../assets/logo-1200.png" alt="Your Weather Live" style="width:820px;height:auto">
-  <p>A 24/7 weather network run entirely by AI anchors Barry Metric and Sunny Skye. Press Go Live to start the broadcast with sound.</p>
+  <p>A 24/7 weather network run entirely by AI puppet anchors. Press Go Live to start the broadcast with sound.</p>
   <div class="units" role="group" aria-label="Temperature units"><button id="uF">°F</button><button id="uC">°C</button></div>
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
+  <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (()=>{
@@ -224,7 +226,7 @@ function showCard(c){
     $('days').innerHTML=c.daily.map((d,i)=>`<div><span>${dayName(d.tm,i)}</span>${icon(d.code,1,52)}<br>${U(d.hi)}° / ${U(d.lo)}°</div>`).join('');
     el.classList.remove('swap');
   },380);
-  globeTo(c);
+  globeTo(c);drawScreen(c);
 }
 function ticker(){
   const s=CITIES.map(c=>`<b>${c.name.toUpperCase()}</b> ${UF?toF(c.t)+'°F / '+c.t+'°C':c.t+'°C / '+toF(c.t)+'°F'} · ${WMO[c.code]}`).join('<em>●</em>');
@@ -323,31 +325,113 @@ function loadModel(a,cfg){
     const m=gl.scene,wrap=new THREE.Group();wrap.add(m);
     const box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
     const k=cfg.height/(sz.y||1);m.scale.setScalar(k);m.position.set(-ctr.x*k,-box.min.y*k+cfg.y,-ctr.z*k);wrap.rotation.y=cfg.rotY;
-    const mod={wrap,mouth:[],blink:[],jaw:null,head:null,mixer:null};
+    const mod={wrap,morphs:morphSet(m),jaw:null,head:null,mixer:null};
     m.traverse(o=>{
-      if(o.isMesh&&o.morphTargetDictionary){for(const[n,i]of Object.entries(o.morphTargetDictionary)){
-        if(/jaw.?open|mouth.?open|^open|viseme_?aa|^aa$|mouth_?a$/i.test(n))mod.mouth.push([o,i]);
-        else if(/blink|eyes?.?closed/i.test(n))mod.blink.push([o,i]);}}
       if(o.isBone||o.type=='Bone'||o.isObject3D){const n=o.name||'';
         if(!mod.jaw&&/jaw|mouth|chin/i.test(n)&&!o.isMesh){mod.jaw=o;o.userData.r0=o.rotation.clone()}
         if(!mod.head&&/^(.*[^a-z])?head$/i.test(n)&&!o.isMesh){mod.head=o;o.userData.r0=o.rotation.clone()}}
     });
     if(gl.animations&&gl.animations.length){mod.mixer=new THREE.AnimationMixer(m);const idle=gl.animations.find(c=>/idle|breath/i.test(c.name))||gl.animations[0];mod.mixer.clipAction(idle).play()}
     a.g.children.forEach(c=>c.visible=false);a.g.add(wrap);a.model=mod;
-    console.log(`Anchor model loaded: ${cfg.url} (mouth shapes ${mod.mouth.length}, jaw bone ${mod.jaw?mod.jaw.name:'none'}, head bone ${mod.head?mod.head.name:'none'})`);
+    console.log(`Anchor model loaded: ${cfg.url} (mouth shapes ${mod.morphs.length}, jaw bone ${mod.jaw?mod.jaw.name:'none'}, head bone ${mod.head?mod.head.name:'none'})`);
   },undefined,()=>{});
 }
-loadModel(A,MODELS.A);loadModel(B,MODELS.B);
+
+function morphSet(root){
+  const list=[],find=(d,re)=>{for(const[n,i]of Object.entries(d))if(re.test(n))return i;return -1};
+  root.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary){const d=o.morphTargetDictionary;
+    list.push({o,open:find(d,/jaw.?open|mouth.?open|wide.?open|^AI\b|viseme_?aa|^aa$/i),round:find(d,/^O\b|round/i),spread:find(d,/^E\b|spread/i),closed:find(d,/MBP|lips.?together/i),blink:find(d,/blink|eyes?.?closed/i),brow:find(d,/brow/i)})}});
+  return list;
+}
 function driveModel(a,t,dt,blinking){
-  const md=a.model,open=Math.max(0,Math.min(1,(a.mouth.scale.y-.13)/.62));
-  md.mouth.forEach(([o,i])=>o.morphTargetInfluences[i]=open);
-  md.blink.forEach(([o,i])=>o.morphTargetInfluences[i]=blinking?1:0);
+  const md=a.model,open=Math.max(0,Math.min(1,(a.mouth.scale.y-.13)/.62)),w=Math.sin(t*5.3+a.ph);
+  const set=(m,i,v)=>{if(i>=0)m.o.morphTargetInfluences[i]=v};
+  for(const m of md.morphs){
+    m.o.morphTargetInfluences.fill(0);
+    set(m,m.open,open);set(m,m.round,open*Math.max(0,w)*.7);set(m,m.spread,open*Math.max(0,-w)*.5);
+    set(m,m.closed,a.talk?(open<.05?.45:0):.35);set(m,m.blink,blinking?1:0);
+    set(m,m.brow,a.talk?Math.max(0,Math.sin(t*1.7+a.ph))*.55:0);
+  }
   if(md.jaw){const r=md.jaw.userData.r0;md.jaw.rotation.set(r.x+open*.45,r.y,r.z)}
-  const nod=-open*.14+(a.talk?Math.sin(t*4.3+a.ph)*.03:Math.sin(t*.9+a.ph)*.015);
+  const nod=-open*.12+(a.talk?Math.sin(t*4.3+a.ph)*.03:Math.sin(t*.9+a.ph)*.015);
   if(md.head){const r=md.head.userData.r0;md.head.rotation.set(r.x+nod,r.y+a.look*.8,r.z+Math.sin(t*.8+a.ph)*.04)}
-  else{md.wrap.rotation.set(nod*.5,MODELS[a===A?'A':'B'].rotY+a.look*.6,Math.sin(t*.8+a.ph)*.03);md.wrap.position.y=open*.04}
+  else if(md.wrap){md.wrap.rotation.set(nod*.5,MODELS[a===A?'A':'B'].rotY+a.look*.6,Math.sin(t*.8+a.ph)*.03);md.wrap.position.y=open*.04}
   if(md.mixer)md.mixer.update(dt);
 }
+
+/* ---------- the yourweather.live set (Gus & June), exported from Blender ---------- */
+const SET_URL='../assets/set/yourweather_set.glb';
+let SETMODE=false;
+const scv=document.createElement('canvas');scv.width=2048;scv.height=682;
+const stex=new THREE.CanvasTexture(scv);stex.encoding=THREE.sRGBEncoding;stex.flipY=false;
+const iconImg={};
+function iconImage(code,day){const k=code+'_'+day;if(!iconImg[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icon(code,day,256).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));im.onload=()=>{if(cardCity)drawScreen(cardCity)};iconImg[k]=im}return iconImg[k]}
+function drawScreen(c){
+  if(!SETMODE||!c)return;
+  const x=scv.getContext('2d'),W=2048,H=682;
+  x.drawImage(gcv,0,180,2048,682,0,0,W,H);
+  x.fillStyle='rgba(3,24,45,.45)';x.fillRect(0,0,W,H);
+  const px=(c.lon+180)/360*2048,py=(90-c.lat)/180*1024-180;
+  x.strokeStyle='#ffc531';x.lineWidth=8;x.beginPath();x.arc(px,py,26,0,7);x.stroke();x.fillStyle='#ff6b4a';x.beginPath();x.arc(px,py,12,0,7);x.fill();
+  const cx=W/2,pw=600;x.fillStyle='rgba(4,28,46,.82)';x.fillRect(cx-pw/2,40,pw,580);
+  x.fillStyle='#ffc531';x.fillRect(cx-pw/2,40,pw,10);
+  x.textAlign='center';x.fillStyle='#fff';
+  let fs=92;x.font=`800 ${fs}px "Barlow Condensed",sans-serif`;while(x.measureText(c.name.toUpperCase()).width>pw-40&&fs>40){fs-=4;x.font=`800 ${fs}px "Barlow Condensed",sans-serif`}
+  x.fillText(c.name.toUpperCase(),cx,140);
+  x.font='600 40px "Barlow Condensed",sans-serif';x.globalAlpha=.85;x.fillText(c.country+' · '+local(c),cx,192);x.globalAlpha=1;
+  const im=iconImage(c.code,c.day);if(im.complete&&im.naturalWidth)x.drawImage(im,cx-250,215,190,190);
+  x.textAlign='left';x.font='800 170px "Barlow Condensed",sans-serif';x.fillText(U(c.t)+'°',cx-40,370);
+  x.textAlign='center';x.font='700 50px "Barlow Condensed",sans-serif';x.fillStyle='#ffc531';x.fillText((WMO[c.code]||'').toUpperCase(),cx,455);
+  x.fillStyle='#fff';
+  c.daily.forEach((d,i)=>{const dx=cx-pw/2+60+i*120;x.font='700 30px "Barlow Condensed",sans-serif';x.globalAlpha=.8;x.fillText(dayName(d.tm,i),dx,505);x.globalAlpha=1;
+    const di=iconImage(d.code,1);if(di.complete&&di.naturalWidth)x.drawImage(di,dx-30,512,60,60);x.font='700 30px "Barlow Condensed",sans-serif';x.fillText(`${U(d.hi)}°/${U(d.lo)}°`,dx,598)});
+  stex.needsUpdate=true;
+}
+const NAMES={A:{first:'Gus',full:'Gus'},B:{first:'June',full:'June'}};
+const rename=t=>SETMODE?t.replace(/Barry Metric/g,NAMES.A.full).replace(/Sunny Skye/g,NAMES.B.full).replace(/\bBarry\b/g,NAMES.A.first).replace(/\bSunny\b/g,NAMES.B.first):t;
+function loadSet(){
+  if(!THREE.GLTFLoader||OPTS.has('oldset')){loadModel(A,MODELS.A);loadModel(B,MODELS.B);return}
+  const st=t=>{const e=$('setstatus');if(e)e.textContent=t};
+  new THREE.GLTFLoader().load(SET_URL,gl=>{
+    const root=gl.scene;
+    scene.children.slice().forEach(o=>{if(o.isLight)scene.remove(o);else o.visible=false});
+    scene.add(root);scene.background=new THREE.Color('#081226');scene.fog=null;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+    if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
+    scene.add(new THREE.HemisphereLight('#cfe0ff','#3b2a1c',.45));
+    const spot=(col,int,p,t,ang)=>{const l=new THREE.SpotLight(col,int,40,ang,.6,1);l.position.set(...p);l.target.position.set(...t);scene.add(l,l.target);return l};
+    spot('#fff1dc',1.5,[-3.3,7.2,4.4],[-1.2,2.6,0],.9);
+    spot('#dce9ff',.9,[3.4,4.6,5.5],[1.2,2.6,0],.9);
+    spot('#ffd9a8',1.1,[-2.3,6.5,-1.6],[-2.6,3.6,.5],.7);
+    spot('#ffd9a8',1.1,[2.9,6.5,-1.6],[2.5,3.6,.5],.7);
+    const led=new THREE.PointLight('#ffb36b',.5,14);led.position.set(0,3.9,-2.4);scene.add(led);
+    root.updateMatrixWorld(true);
+    const V3=()=>new THREE.Vector3();
+    gl.cameras.forEach(c=>{const n=c.name||'',p=c.getWorldPosition(V3()),d=c.getWorldDirection(V3()),sh={p,l:p.clone().addScaledVector(d,14),fov:c.fov};
+      if(/Gus/.test(n))SHOTS.ma=sh;else if(/June/.test(n))SHOTS.mb=sh;else if(/overview/i.test(n))SHOTS.two=sh;else if(/Studio/.test(n)&&!SHOTS._wide){SHOTS.wide=sh;SHOTS._wide=1}});
+    let screen=null,chars={};
+    root.traverse(o=>{
+      if(o.isMesh&&/Satellite/.test(o.name+(o.parent?o.parent.name:''))&&!screen)screen=o;
+      if(o.isSkinnedMesh){o.frustumCulled=false;const who=/Gus/.test(o.name+(o.parent?o.parent.name:''))?'A':/June/.test(o.name+(o.parent?o.parent.name:''))?'B':null;if(who&&!chars[who])chars[who]=o}
+    });
+    if(screen){
+      const b=new THREE.Box3().setFromObject(screen),c=b.getCenter(V3());
+      SHOTS.globe={p:new THREE.Vector3(c.x,c.y+.2,c.z+11),l:c.clone(),fov:30};
+      screen.material=new THREE.MeshBasicMaterial({map:stex,toneMapped:false});
+    }
+    for(const k of['A','B']){const sm=chars[k];if(!sm)continue;const a=k=='A'?A:B;
+      const head=sm.skeleton&&sm.skeleton.bones.find(bn=>/^Head(_\d+)?$/.test(bn.name));if(head)head.userData.r0=head.rotation.clone();
+      a.model={morphs:morphSet(sm),head,jaw:null,wrap:null,mixer:null};
+      a.name=NAMES[k].full.toUpperCase();
+      if(head){const hp=head.getWorldPosition(new THREE.Vector3());SHOTS[k=='A'?'a':'b']={p:new THREE.Vector3(hp.x*.95,hp.y+.8,hp.z+6.6),l:new THREE.Vector3(hp.x,hp.y+.3,hp.z),fov:26}}}
+    SETMODE=true;$('card').style.display='none';
+    if(OPTS.has('debug'))window.__ywl={A,B,chars,SHOTS,cut};
+    if(cardCity)drawScreen(cardCity);
+    cut('wide');st('Studio set loaded');
+    console.log('yourweather.live set loaded',Object.keys(chars),screen?'screen ok':'no screen');
+  },e=>{if(e&&e.total)st(`Loading studio set… ${Math.round(e.loaded/e.total*100)}%`)},err=>{console.warn('Set unavailable, using the basic studio',err);st('Using the basic studio');loadModel(A,MODELS.A);loadModel(B,MODELS.B)});
+}
+loadSet();
 
 /* globe */
 const globeTilt=new THREE.Group();globeTilt.position.set(3.3,2.35,-1.2);scene.add(globeTilt);
@@ -410,7 +494,7 @@ const SHOTS={
   globe:{p:V(3.0,2.5,4.6),l:V(4.15,2.3,-1.2)}
 };
 let shot=SHOTS.wide,shotT=0;
-const cut=k=>{shot=SHOTS[k]||SHOTS.wide;shotT=performance.now()};
+const cut=k=>{if((k=='a'||k=='b')&&SHOTS['m'+k]&&Math.random()<.35)k='m'+k;shot=SHOTS[k]||SHOTS.wide;shotT=performance.now();const f=shot.fov||34;if(cam.fov!==f){cam.fov=f;cam.updateProjectionMatrix()}};
 
 /* animation */
 let last=performance.now();
@@ -713,7 +797,7 @@ function audioCtx(){
 function level(){if(!K.an||!K.who)return 0;K.an.getFloatTimeDomainData(K.buf);let s=0;for(let i=0;i<K.buf.length;i+=4)s+=K.buf[i]*K.buf[i];return Math.sqrt(s/(K.buf.length/4))}
 function synth(l){
   if(!K.ready)return null;
-  if(!l._p)l._p=Promise.race([K.tts.generate(spoken(l.text),KVOICE[l.who]),wait(25000).then(()=>null)]).catch(()=>null);
+  if(!l._p)l._p=Promise.race([K.tts.generate(spoken(rename(l.text)),KVOICE[l.who]),wait(25000).then(()=>null)]).catch(()=>null);
   return l._p;
 }
 async function speakKokoro(l){
@@ -749,7 +833,7 @@ async function show(){
       if(l.gfx)showGfx(l.gfx);else hideGfx();
       if(l.city)showCard(l.city);cut(l.shot||'wide');
       document.documentElement.style.setProperty('--a',a.color);
-      $('who').textContent=a.name;$('cap').textContent=l.text;$('lt').classList.remove('off');
+      l.text=rename(l.text);$('who').textContent=a.name;$('cap').textContent=l.text;$('lt').classList.remove('off');
       await speak(l);a.talk=false;
       await wait(K.ready?250:380);
     }
