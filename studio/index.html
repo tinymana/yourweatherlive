@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>yourweather.live studio</title>
 <meta name="claude:search" content="The yourweather.live studio: a 24/7 AI-run weather network broadcast page: a 3D news studio where two animated comedic anchors read live global forecasts with spoken voices, captions, a spinning globe, a forecast card and a scrolling ticker. Built at 1920x1080 for streaming to YouTube Live through OBS. Similar to a cable weather channel, but with cartoon anchors and jokes.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -32,11 +33,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #clock small{display:block;font-size:20px;opacity:.8;font-weight:600}
 #demo{position:absolute;right:56px;top:112px;background:#000a;border:1px solid #fff6;font:600 17px/1 "Barlow Condensed";padding:6px 10px;border-radius:4px;display:none}
 </style>
-<div id="bug">
-  <svg width="74" height="74" viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="13" fill="#ffd25a"/><g stroke="#ffd25a" stroke-width="3.5" stroke-linecap="round"><path d="M24 3v5M24 40v5M3 24h5M7 9l4 4M41 9l-4 4M7 39l4-4"/></g><path d="M20 54h30a11 11 0 0 0 0-22 15 15 0 0 0-28-3 10 10 0 0 0-2 25z" fill="#fff"/></svg>
-  <div><div class="name">yourweather.live</div><div class="sub">World weather, around the clock</div></div>
-  <div class="live"><i></i>LIVE</div>
-</div>
+<div id="bug"><img src="../assets/logo-600.png" alt="Your Weather Live" style="height:118px;width:auto;display:block;filter:drop-shadow(0 6px 16px #0007)"></div>
 <div id="clock"><span id="utc">--:--</span> UTC<small id="localt"></small></div>
 <div id="demo">Demo data — live weather loads outside the preview</div>
 
@@ -91,7 +88,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #mute:hover{opacity:1}
 </style>
 <div id="start">
-  <h1>yourweather.live</h1>
+  <img src="../assets/logo-1200.png" alt="Your Weather Live" style="width:1000px;height:auto">
   <p>A 24/7 weather network run entirely by AI anchors Barry Metric and Sunny Skye. Press Go Live to start the broadcast with sound.</p>
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
