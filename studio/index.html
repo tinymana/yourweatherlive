@@ -173,7 +173,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 11</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 12</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -456,9 +456,15 @@ function drawScreen(c){
   const x=scv.getContext('2d'),W=2048,H=682;
   x.drawImage(gcv,0,180,2048,682,0,0,W,H);
   x.fillStyle='rgba(3,24,45,.45)';x.fillRect(0,0,W,H);
+  /* pressure lines, drawn on the map so the weather tile sits on top of them */
+  x.save();x.strokeStyle='rgba(120,220,255,.45)';x.lineWidth=4;x.lineCap='round';
+  for(let k=0;k<9;k++){x.beginPath();const y0=40+k*78,ph=k*1.7,amp=38+(k%3)*16;
+    for(let X=-20;X<=W+20;X+=24){const Y=y0+Math.sin(X/260+ph)*amp+Math.sin(X/97+ph*2)*12;X<0?x.moveTo(X,Y):x.lineTo(X,Y)}x.stroke()}
+  x.font='700 34px "Barlow Condensed",sans-serif';x.fillStyle='rgba(255,255,255,.75)';x.fillText('H',300,210);x.fillText('L',1720,470);x.fillText('H',1580,150);x.fillText('L',420,560);
+  x.restore();
   const px=(c.lon+180)/360*2048,py=(90-c.lat)/180*1024-180;
   x.strokeStyle='#ffc531';x.lineWidth=8;x.beginPath();x.arc(px,py,26,0,7);x.stroke();x.fillStyle='#ff6b4a';x.beginPath();x.arc(px,py,12,0,7);x.fill();
-  const cx=W/2,pw=600;x.fillStyle='rgba(4,28,46,.82)';x.fillRect(cx-pw/2,40,pw,580);
+  const cx=W/2,pw=600;x.fillStyle='rgba(4,28,46,.9)';x.fillRect(cx-pw/2,40,pw,580);
   x.fillStyle='#ffc531';x.fillRect(cx-pw/2,40,pw,10);
   x.textAlign='center';x.fillStyle='#fff';
   let fs=92;x.font=`800 ${fs}px "Barlow Condensed",sans-serif`;while(x.measureText(c.name.toUpperCase()).width>pw-40&&fs>40){fs-=4;x.font=`800 ${fs}px "Barlow Condensed",sans-serif`}
@@ -502,6 +508,7 @@ function loadSet(){
     let screen=null,chars={},parts={};
     root.traverse(o=>{
       if(o.isMesh&&/Satellite/.test(o.name+(o.parent?o.parent.name:''))&&!screen)screen=o;
+      if(/^Isobar/.test(o.name)||(o.parent&&/^Isobar/.test(o.parent.name)))o.visible=false; /* 3D pressure lines sat in front of the screen; they're now drawn inside the screen, behind the tile */
       if(o.isSkinnedMesh){o.frustumCulled=false;const who=/Gus/.test(o.name+(o.parent?o.parent.name:''))?'A':/June/.test(o.name+(o.parent?o.parent.name:''))?'B':null;if(who){(parts[who]=parts[who]||[]).push(o);if(!chars[who])chars[who]=o}}
     });
     if(screen){
