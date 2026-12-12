@@ -18,7 +18,8 @@ Both pages are plain HTML with no build step. Hosting is GitHub Pages from the `
 
 ## Studio options
 
-- **Voices:** Barry and Sunny use Kokoro, a free neural voice model that runs in Chrome on the streaming computer (downloaded once on first launch). If it can't load, the page falls back to the browser's built-in voices. Add `#basicvoices` to the address to force the built-in voices.
+- **Voices:** Gus Grey and June Sunny use Kokoro, a free neural voice model that runs in Chrome on the streaming computer (downloaded once on first launch). If it can't load, the page falls back to the browser's built-in voices. Add `#basicvoices` to the address to force the built-in voices.
+- **Voice personality:** on the start screen, pick each anchor's voice and pitch and press Test. Choices are saved on that computer. Excited lines are delivered faster, and every line gets a small random change of pace.
 - **Units:** Fahrenheit by default. Switch on the start screen, or add `#celsius` to the address.
 - **Autostart:** add `#autostart` (for example `/studio/#autostart&celsius`). Chrome still needs one click before it plays sound unless it's launched with autoplay allowed.
 

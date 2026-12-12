@@ -125,6 +125,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 .units{display:flex;background:#ffffff22;border-radius:30px;padding:5px}
 .units button{font:800 30px/1 "Barlow Condensed";border:0;background:none;color:#fff;padding:12px 30px;border-radius:24px;cursor:pointer}
 .units button[aria-pressed=true]{background:#fff;color:#0b4f7a}
+.vpick{display:grid;grid-template-columns:auto auto auto;gap:10px 18px;align-items:center;font:600 24px/1 "Barlow Condensed";background:#ffffff14;border-radius:16px;padding:14px 20px}
+.vpick select{font:600 22px/1 "Barlow Condensed";padding:6px 8px;border-radius:8px;border:0;margin-left:8px}
+.vpick input{width:160px;vertical-align:middle;margin-left:8px}
+.vpick button{font:700 22px/1 "Barlow Condensed";border:0;border-radius:18px;padding:8px 16px;background:#fff;color:#0b4f7a;cursor:pointer}
 #mute{position:absolute;right:56px;bottom:84px;font:700 20px/1 "Barlow Condensed";background:#000a;color:#fff;border:1px solid #fff5;border-radius:6px;padding:10px 14px;cursor:pointer;opacity:.5}
 #mute:hover{opacity:1}
 </style>
@@ -132,6 +136,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <img src="../assets/logo-1200.png" alt="Your Weather Live" style="width:820px;height:auto">
   <p>A 24/7 weather network run entirely by AI puppet anchors. Press Go Live to start the broadcast with sound.</p>
   <div class="units" role="group" aria-label="Temperature units"><button id="uF">°F</button><button id="uC">°C</button></div>
+  <div class="vpick">
+    <label>Gus voice <select id="vA"></select></label><label>pitch <input id="pA" type="range" min="0.8" max="1.2" step="0.01"></label><button id="tA">Test</button>
+    <label>June voice <select id="vB"></select></label><label>pitch <input id="pB" type="range" min="0.8" max="1.2" step="0.01"></label><button id="tB">Test</button>
+  </div>
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
@@ -340,15 +348,39 @@ function loadModel(a,cfg){
 function morphSet(root){
   const list=[],find=(d,re)=>{for(const[n,i]of Object.entries(d))if(re.test(n))return i;return -1};
   root.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary){const d=o.morphTargetDictionary;
-    list.push({o,open:find(d,/jaw.?open|mouth.?open|wide.?open|^AI\b|viseme_?aa|^aa$/i),round:find(d,/^O\b|round/i),spread:find(d,/^E\b|spread/i),closed:find(d,/MBP|lips.?together/i),blink:find(d,/blink|eyes?.?closed/i),brow:find(d,/brow/i)})}});
+    list.push({o,cons:find(d,/CDGKNST|consonant/i),open:find(d,/jaw.?open|mouth.?open|wide.?open|^AI\b|viseme_?aa|^aa$/i),round:find(d,/^O\b|round/i),spread:find(d,/^E\b|spread/i),closed:find(d,/MBP|lips.?together/i),blink:find(d,/blink|eyes?.?closed/i),brow:find(d,/brow/i)})}});
   return list;
+}
+/* mouth mix per puppet: June's round O is a sharp V, so she talks with a half-open AI plus her E spread */
+const MOUTH={A:{open:1,round:.7,spread:.5,cons:0},B:{open:.55,round:0,spread:.55,cons:.35}};
+/* arm gestures: added on top of the seated pose; z is mirrored for the left arm */
+const POSES={rest:{},explain:s=>({[s]:{fx:-.6,fz:.15,ax:-.15}}),open:()=>({R:{fx:-.35,fz:.35},L:{fx:-.35,fz:.35}}),point:s=>({[s]:{fx:-.3,fz:.5,ax:-.35,az:.25}}),chest:s=>({[s]:{fx:-.45,ax:-.3}})};
+const QX=new THREE.Vector3(1,0,0),QZ=new THREE.Vector3(0,0,1),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
+function driveArms(a,t,dt,open){
+  const md=a.model,center=a===A?'L':'R',outer=center=='L'?'R':'L';
+  if(!a.g8)a.g8={t:0,target:{}};
+  if(a.talk){
+    if(a.gest>0){a.g8.target=POSES.point(center);a.g8.t=t+1.8}
+    else if(t>a.g8.t){const r=Math.random();a.g8.target=r<.3?POSES.explain(Math.random()<.6?outer:center):r<.5?POSES.open():r<.68?POSES.chest(outer):POSES.rest;a.g8.t=t+1.1+Math.random()*1.7}
+  }else if(t>a.g8.t){a.g8.target=Math.random()<.15?POSES.chest(outer):POSES.rest;a.g8.t=t+3+Math.random()*4}
+  const k=Math.min(1,dt*3.2);
+  for(const side of['R','L']){
+    const arm=md.arms[side];if(!arm)continue;const tg=a.g8.target[side]||{},m=side=='L'?-1:1;
+    for(const key of['fx','fz','ax','az']){arm.cur[key]=(arm.cur[key]||0)+((tg[key]||0)-(arm.cur[key]||0))*k}
+    const beat=a.talk?-open*.12+Math.sin(t*6.5+a.ph+(side=='L'?1.3:0))*.04:Math.sin(t*.6+a.ph)*.02;
+    if(arm.fore){arm.fore.quaternion.copy(arm.fore.userData.q0).multiply(qa.setFromAxisAngle(QX,arm.cur.fx+beat)).multiply(qb.setFromAxisAngle(QZ,arm.cur.fz*m))}
+    if(arm.arm){arm.arm.quaternion.copy(arm.arm.userData.q0).multiply(qa.setFromAxisAngle(QX,arm.cur.ax)).multiply(qb.setFromAxisAngle(QZ,arm.cur.az*m))}
+  }
 }
 function driveModel(a,t,dt,blinking){
   const md=a.model,open=Math.max(0,Math.min(1,(a.mouth.scale.y-.13)/.62)),w=Math.sin(t*5.3+a.ph);
   const set=(m,i,v)=>{if(i>=0)m.o.morphTargetInfluences[i]=v};
+  const mx=MOUTH[a===A?'A':'B'];
   for(const m of md.morphs){
     m.o.morphTargetInfluences.fill(0);
-    set(m,m.open,open);set(m,m.round,open*Math.max(0,w)*.7);set(m,m.spread,open*Math.max(0,-w)*.5);
+    set(m,m.open,open*mx.open);set(m,m.round,open*Math.max(0,w)*mx.round);
+    set(m,m.spread,a===B?open*(.55+.45*Math.max(0,-w))*mx.spread/.55*.55:open*Math.max(0,-w)*mx.spread);
+    set(m,m.cons,open*Math.max(0,w)*mx.cons);
     set(m,m.closed,a.talk?(open<.05?.45:0):.35);set(m,m.blink,blinking?1:0);
     set(m,m.brow,a.talk?Math.max(0,Math.sin(t*1.7+a.ph))*.55:0);
   }
@@ -356,6 +388,7 @@ function driveModel(a,t,dt,blinking){
   const nod=-open*.12+(a.talk?Math.sin(t*4.3+a.ph)*.03:Math.sin(t*.9+a.ph)*.015);
   if(md.head){const r=md.head.userData.r0;md.head.rotation.set(r.x+nod,r.y+a.look*.8,r.z+Math.sin(t*.8+a.ph)*.04)}
   else if(md.wrap){md.wrap.rotation.set(nod*.5,MODELS[a===A?'A':'B'].rotY+a.look*.6,Math.sin(t*.8+a.ph)*.03);md.wrap.position.y=open*.04}
+  if(md.arms)driveArms(a,t,dt,open);
   if(md.mixer)md.mixer.update(dt);
 }
 
@@ -387,8 +420,8 @@ function drawScreen(c){
     const di=iconImage(d.code,1);if(di.complete&&di.naturalWidth)x.drawImage(di,dx-30,512,60,60);x.font='700 30px "Barlow Condensed",sans-serif';x.fillText(`${U(d.hi)}°/${U(d.lo)}°`,dx,598)});
   stex.needsUpdate=true;
 }
-const NAMES={A:{first:'Gus',full:'Gus'},B:{first:'June',full:'June'}};
-const rename=t=>SETMODE?t.replace(/Barry Metric/g,NAMES.A.full).replace(/Sunny Skye/g,NAMES.B.full).replace(/\bBarry\b/g,NAMES.A.first).replace(/\bSunny\b/g,NAMES.B.first):t;
+const NAMES={A:{first:'Gus',full:'Gus Grey'},B:{first:'June',full:'June Sunny'}};
+const rename=t=>SETMODE?t.replace(/Barry Metric|Sunny Skye|\bBarry\b|\bSunny\b/g,m=>m=='Barry Metric'?NAMES.A.full:m=='Sunny Skye'?NAMES.B.full:m=='Barry'?NAMES.A.first:NAMES.B.first):t;
 function loadSet(){
   if(!THREE.GLTFLoader||OPTS.has('oldset')){loadModel(A,MODELS.A);loadModel(B,MODELS.B);return}
   const st=t=>{const e=$('setstatus');if(e)e.textContent=t};
@@ -409,10 +442,10 @@ function loadSet(){
     const V3=()=>new THREE.Vector3();
     gl.cameras.forEach(c=>{const n=c.name||'',p=c.getWorldPosition(V3()),d=c.getWorldDirection(V3()),sh={p,l:p.clone().addScaledVector(d,14),fov:c.fov};
       if(/Gus/.test(n))SHOTS.ma=sh;else if(/June/.test(n))SHOTS.mb=sh;else if(/overview/i.test(n))SHOTS.two=sh;else if(/Studio/.test(n)&&!SHOTS._wide){SHOTS.wide=sh;SHOTS._wide=1}});
-    let screen=null,chars={};
+    let screen=null,chars={},parts={};
     root.traverse(o=>{
       if(o.isMesh&&/Satellite/.test(o.name+(o.parent?o.parent.name:''))&&!screen)screen=o;
-      if(o.isSkinnedMesh){o.frustumCulled=false;const who=/Gus/.test(o.name+(o.parent?o.parent.name:''))?'A':/June/.test(o.name+(o.parent?o.parent.name:''))?'B':null;if(who&&!chars[who])chars[who]=o}
+      if(o.isSkinnedMesh){o.frustumCulled=false;const who=/Gus/.test(o.name+(o.parent?o.parent.name:''))?'A':/June/.test(o.name+(o.parent?o.parent.name:''))?'B':null;if(who){(parts[who]=parts[who]||[]).push(o);if(!chars[who])chars[who]=o}}
     });
     if(screen){
       const b=new THREE.Box3().setFromObject(screen),c=b.getCenter(V3());
@@ -421,7 +454,10 @@ function loadSet(){
     }
     for(const k of['A','B']){const sm=chars[k];if(!sm)continue;const a=k=='A'?A:B;
       const head=sm.skeleton&&sm.skeleton.bones.find(bn=>/^Head(_\d+)?$/.test(bn.name));if(head)head.userData.r0=head.rotation.clone();
-      a.model={morphs:morphSet(sm),head,jaw:null,wrap:null,mixer:null};
+      const bn=n=>sm.skeleton.bones.find(b=>new RegExp('^'+n+'(_\\d+)?$').test(b.name));
+      const arms={};for(const sd of['R','L']){const x={arm:bn('Arm'+sd),fore:bn('Forearm'+sd),hand:bn('Hand'+sd),cur:{}};[x.arm,x.fore,x.hand].forEach(b=>{if(b)b.userData.q0=b.quaternion.clone()});arms[sd]=x}
+      const morphs=[].concat(...parts[k].map(o=>morphSet(o)));morphs.forEach(m=>m.o.morphTargetInfluences.fill(0));
+      a.model={morphs,head,jaw:null,wrap:null,mixer:null,arms};
       a.name=NAMES[k].full.toUpperCase();
       if(head){const hp=head.getWorldPosition(new THREE.Vector3());SHOTS[k=='A'?'a':'b']={p:new THREE.Vector3(hp.x*.95,hp.y+.8,hp.z+6.6),l:new THREE.Vector3(hp.x,hp.y+.3,hp.z),fov:26}}}
     SETMODE=true;$('card').style.display='none';
@@ -764,14 +800,20 @@ function hideGfx(){if(!gfxKey)return;gfxKey=null;$('gfx').classList.remove('on')
 /* ---------- voices ---------- */
 /* Kokoro (free neural voices, runs in this browser) with the browser's built-in voices as backup */
 let sound=true,voices=[];
-const KVOICE={A:{voice:'am_michael',speed:1},B:{voice:'af_heart',speed:1.05}};
+const KOKORO_VOICES=['am_michael','am_fenrir','am_puck','am_echo','am_eric','am_liam','am_onyx','am_adam','bm_george','bm_fable','bm_lewis','bm_daniel','af_heart','af_bella','af_nicole','af_sarah','af_nova','af_sky','af_jessica','af_river','af_kore','bf_emma','bf_isabella','bf_alice','bf_lily'];
+const VSET=(()=>{const d={A:{voice:'am_michael',pitch:.92,speed:1},B:{voice:'af_heart',pitch:1.05,speed:1.04}};try{const s=JSON.parse(localStorage.getItem('ywl-voices'));if(s&&s.A&&s.B)return{A:{...d.A,...s.A},B:{...d.B,...s.B}}}catch(e){}return d})();
+const saveV=()=>{try{localStorage.setItem('ywl-voices',JSON.stringify(VSET))}catch(e){}};
+/* delivery: excited lines run hotter, questions a touch slower, small random swing so no two lines sound identical */
+const delivery=(l)=>{const t=l.text;let sp=VSET[l.who].speed*(.97+Math.random()*.06);if(/!/.test(t))sp*=1.07;if(/\?\s*$/.test(t))sp*=.97;if(t.length<40)sp*=1.03;return sp};
+const KVOICE={get A(){return{voice:VSET.A.voice,speed:VSET.A.speed}},get B(){return{voice:VSET.B.voice,speed:VSET.B.speed}}};
 const K={tts:null,ready:false,ctx:null,an:null,buf:null,who:null};
 const tts='speechSynthesis' in window;
 const loadV=()=>{voices=tts?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)):[]};
 if(tts){loadV();speechSynthesis.onvoiceschanged=loadV}
 const voiceFor=w=>{
-  const re=w=='A'?/(Daniel|Guy|David|Alex|Fred|Male|Arthur|Aaron|Christopher)/i:/(Samantha|Aria|Jenny|Zira|Female|Karen|Victoria|Google US English|Moira|Tessa)/i;
-  return voices.find(v=>re.test(v.name))||voices[w=='A'?0:Math.min(1,voices.length-1)];
+  const male=/(Guy|Davis|Andrew|Brian|Christopher|Eric|Roger|Evan|Nathan|Aaron|Daniel|Arthur|Alex|Fred|David|Male)/i,female=/(Aria|Jenny|Ava|Emma|Michelle|Zoe|Allison|Samantha|Joelle|Nicky|Karen|Moira|Tessa|Zira|Female|Google US English)/i;
+  const good=/(Natural|Neural|Premium|Enhanced|Online)/i,re=w=='A'?male:female;
+  return voices.find(v=>good.test(v.name)&&re.test(v.name))||voices.find(v=>re.test(v.name))||voices[w=='A'?0:Math.min(1,voices.length-1)];
 };
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const spoken=t=>t.replace(/yourweather\.live/g,'your weather dot live');
@@ -797,16 +839,16 @@ function audioCtx(){
 function level(){if(!K.an||!K.who)return 0;K.an.getFloatTimeDomainData(K.buf);let s=0;for(let i=0;i<K.buf.length;i+=4)s+=K.buf[i]*K.buf[i];return Math.sqrt(s/(K.buf.length/4))}
 function synth(l){
   if(!K.ready)return null;
-  if(!l._p)l._p=Promise.race([K.tts.generate(spoken(rename(l.text)),KVOICE[l.who]),wait(25000).then(()=>null)]).catch(()=>null);
+  if(!l._p)l._p=Promise.race([K.tts.generate(spoken(rename(l.text)),{voice:VSET[l.who].voice,speed:delivery(l)}),wait(25000).then(()=>null)]).catch(()=>null);
   return l._p;
 }
 async function speakKokoro(l){
   const a=await synth(l);const ctx=audioCtx();
   if(!a||!a.audio||!ctx||!sound)return false;
   const b=ctx.createBuffer(1,a.audio.length,a.sampling_rate);b.copyToChannel(a.audio,0);
-  const src=ctx.createBufferSource();src.buffer=b;src.connect(K.an);
+  const src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=VSET[l.who].pitch;src.connect(K.an);
   K.who=l.who;
-  await new Promise(r=>{src.onended=r;src.start();setTimeout(r,b.duration*1000+1500)});
+  await new Promise(r=>{src.onended=r;src.start();setTimeout(r,b.duration/VSET[l.who].pitch*1000+1500)});
   K.who=null;return true;
 }
 function speakBasic(l){
@@ -858,6 +900,13 @@ function begin(){if(started)return;started=true;$('start').style.display='none';
   audioCtx();if(tts){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}show()}
 $('go').addEventListener('click',begin);
 $('mute').addEventListener('click',()=>{sound=!sound;$('mute').textContent=sound?'Sound on':'Sound off';if(!sound&&tts)speechSynthesis.cancel()});
+for(const w of['A','B']){
+  const sel=$('v'+w),pit=$('p'+w);
+  sel.innerHTML=KOKORO_VOICES.map(v=>`<option value="${v}">${v.replace('_',' · ')}</option>`).join('');sel.value=VSET[w].voice;pit.value=VSET[w].pitch;
+  sel.addEventListener('change',()=>{VSET[w].voice=sel.value;saveV()});pit.addEventListener('input',()=>{VSET[w].pitch=+pit.value;saveV()});
+  $('t'+w).addEventListener('click',async()=>{audioCtx();if(!K.ready){vs('Voices are still loading…');return}
+    const line={who:w,text:w=='A'?"I'm Gus Grey, and this is the weather. Brace yourselves!":"I'm June Sunny! The sky is doing something, and I have feelings about it."};await speakKokoro(line)});
+}
 boot();loadKokoro();
 })();
 </script>
