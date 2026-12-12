@@ -80,7 +80,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #bug,#clock,#demo{z-index:3}#lt,#tick,#mute{z-index:4}
 #gfx{position:absolute;inset:0;z-index:2;background:radial-gradient(circle at 30% 20%,#0e6aa5,#041c2e 70%);opacity:0;pointer-events:none;transition:opacity .45s}
 #gfx.on{opacity:1}
-#gfx .band{position:absolute;left:330px;top:58px;right:330px;display:flex;align-items:center;justify-content:center;gap:16px}
+#gfx .band{position:absolute;left:330px;top:40px;right:330px;display:flex;align-items:center;justify-content:center;gap:16px}
 #gfx .band b{font:800 64px/1 "Barlow Condensed";color:var(--sun);text-shadow:0 4px 0 #b3401f,0 8px 24px #0009;letter-spacing:1px;transform:skewX(-8deg);white-space:nowrap}
 #gfx .band small{font:700 26px/1 "Barlow Condensed";background:#e3201b;padding:6px 10px;border-radius:4px}
 .gp{position:absolute;left:56px;right:56px;top:205px;bottom:255px;display:none}
@@ -106,7 +106,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #fact .tx{font:600 52px/1.2 Barlow,sans-serif}
 </style>
 <div id="gfx">
-  <div class="band"><b id="gtitle">DOPPLER 9000</b><small>LIVE</small></div>
+  <div class="band"><img id="glogo" src="../assets/doppler9000.png" alt="Doppler 9000" style="height:118px;width:auto;display:none;filter:drop-shadow(0 6px 18px #000a)"><b id="gtitle">DOPPLER 9000</b><small>LIVE</small></div>
   <div class="gp" id="radar"><div id="rmap"></div><div id="rnone">Live radar appears on the hosted site</div><div id="sweep"></div><div id="rlabel"></div><div id="rtime2"></div></div>
   <div class="gp" id="chart"></div>
   <div class="gp" id="rank"></div>
@@ -952,7 +952,7 @@ function showGfx(g){
   if(key===gfxKey)return;gfxKey=key;
   const panel=['history','holiday','hottake','scope'].includes(g.type)?'gcard':g.type;sting(g.type=='radar'?'whoosh':g.type=='hottake'||g.type=='scope'?'jingle2':'jingle');
   document.querySelectorAll('.gp').forEach(p=>p.classList.toggle('on',p.id==panel));
-  $('gtitle').textContent=GT[g.type];$('gfx').classList.add('on');$('card').style.visibility='hidden';
+  $('gtitle').textContent=GT[g.type];const isR=g.type=='radar';$('glogo').style.display=isR?'block':'none';$('gtitle').style.display=isR?'none':'';$('gfx').classList.add('on');$('card').style.visibility='hidden';
   if(g.type=='radar')showRadar(g.city);else if(g.type=='chart')showChart(g.city);else if(g.type=='rank')showRank();
   else if(g.type=='history')showCardG(String(g.h[2]),MONTHS[g.h[0]-1]+' '+g.h[1],g.h[3].toUpperCase(),g.h[4]);
   else if(g.type=='holiday')showCardG(String(g.h.days),g.h.days==1?'DAY TO GO':'DAYS TO GO',g.h.n.replace(/^the /,'').toUpperCase(),g.watch);
@@ -995,6 +995,13 @@ async function loadKokoro(){
     await K.tts.generate('Ready.',{voice:'af_heart'});
     K.ready=true;vs('Anchor voices ready'+(gpu?' (graphics chip)':' (processor)'));
   }catch(e){console.warn('Kokoro unavailable, using basic voices',e);vs('Using basic voices (neural voices could not load)')}
+}
+/* iPhone/iPad: ask iOS to treat the show as media playback so it isn't silenced by the ring/silent switch, and unlock audio inside the tap */
+let unlocked=false;
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  const ctx=audioCtx();if(!ctx||unlocked)return;unlocked=true;
+  try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
 }
 function audioCtx(){
   if(!K.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;K.ctx=new C();K.an=K.ctx.createAnalyser();K.an.fftSize=1024;K.an.connect(K.ctx.destination);K.buf=new Float32Array(K.an.fftSize)}
@@ -1063,14 +1070,14 @@ function setUnit(f){UF=f;try{localStorage.setItem('ywl-unit',f?'F':'C')}catch(e)
 $('uF').addEventListener('click',()=>setUnit(true));$('uC').addEventListener('click',()=>setUnit(false));
 $('uF').setAttribute('aria-pressed',UF);$('uC').setAttribute('aria-pressed',!UF);
 function begin(){if(started)return;started=true;$('start').style.display='none';
-  audioCtx();if(tts){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}show()}
+  unlockAudio();if(tts){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}show()}
 $('go').addEventListener('click',begin);
 $('mute').addEventListener('click',()=>{sound=!sound;$('mute').textContent=sound?'Sound on':'Sound off';if(!sound&&tts)speechSynthesis.cancel()});
 for(const w of['A','B']){
   const sel=$('v'+w),pit=$('p'+w);
   sel.innerHTML=KOKORO_VOICES.map(v=>`<option value="${v}">${v.replace('_',' · ')}</option>`).join('');sel.value=VSET[w].voice;pit.value=VSET[w].pitch;
   sel.addEventListener('change',()=>{VSET[w].voice=sel.value;saveV()});pit.addEventListener('input',()=>{VSET[w].pitch=+pit.value;saveV()});
-  $('t'+w).addEventListener('click',async()=>{audioCtx();if(!K.ready){vs('Voices are still loading…');return}
+  $('t'+w).addEventListener('click',async()=>{unlockAudio();if(!K.ready){vs('Voices are still loading…');return}
     const line={who:w,text:w=='A'?"I'm Gus Grey, and this is the weather. Brace yourselves!":"I'm June Sunny! The sky is doing something, and I have feelings about it."};await speakKokoro(line)});
 }
 boot();loadKokoro();
