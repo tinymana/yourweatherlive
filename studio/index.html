@@ -166,6 +166,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 4</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -453,7 +454,9 @@ function loadSet(){
     scene.children.slice().forEach(o=>{if(o.isLight)scene.remove(o);else o.visible=false});
     scene.add(root);scene.background=new THREE.Color('#081226');scene.fog=null;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-    if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
+    const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(THREE.RoomEnvironment&&!IOS&&!OPTS.has('noenv')){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
+    if(IOS)scene.add(new THREE.AmbientLight('#ffffff',.35));
     scene.add(new THREE.HemisphereLight('#cfe0ff','#3b2a1c',.45));
     const spot=(col,int,p,t,ang)=>{const l=new THREE.SpotLight(col,int,40,ang,.6,1);l.position.set(...p);l.target.position.set(...t);scene.add(l,l.target);return l};
     spot('#fff1dc',1.5,[-3.3,7.2,4.4],[-1.2,2.6,0],.9);
