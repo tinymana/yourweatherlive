@@ -166,7 +166,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 5</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 6</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -450,7 +450,10 @@ const rename=t=>SETMODE?t.replace(/Barry Metric|Sunny Skye|\bBarry\b|(?<!June )\
 function loadSet(){
   if(!THREE.GLTFLoader||OPTS.has('oldset')){loadModel(A,MODELS.A);loadModel(B,MODELS.B);return}
   const st=t=>{const e=$('setstatus');if(e)e.textContent=t};
-  new THREE.GLTFLoader().load(SET_URL,gl=>{
+  // Safari/iOS: this loader version decodes textures with createImageBitmap, which comes back black on Apple devices; hide it so plain image decoding is used
+  const cib=window.createImageBitmap,restore=()=>{if(IOS_DEV&&cib)try{window.createImageBitmap=cib}catch(e){}};
+  if(IOS_DEV)try{window.createImageBitmap=undefined}catch(e){}
+  new THREE.GLTFLoader().load(SET_URL,gl=>{restore();
     const root=gl.scene;
     scene.children.slice().forEach(o=>{if(o.isLight)scene.remove(o);else o.visible=false});
     scene.add(root);scene.background=new THREE.Color('#081226');scene.fog=null;
@@ -494,7 +497,7 @@ function loadSet(){
     if(cardCity)drawScreen(cardCity);
     cut('wide');st('Studio set loaded');
     console.log('yourweather.live set loaded',Object.keys(chars),screen?'screen ok':'no screen');
-  },e=>{if(e&&e.total)st(`Loading studio set… ${Math.round(e.loaded/e.total*100)}%`)},err=>{console.warn('Set unavailable, using the basic studio',err);st('Using the basic studio');loadModel(A,MODELS.A);loadModel(B,MODELS.B)});
+  },e=>{if(e&&e.total)st(`Loading studio set… ${Math.round(e.loaded/e.total*100)}%`)},err=>{restore();console.warn('Set unavailable, using the basic studio',err);st('Using the basic studio');loadModel(A,MODELS.A);loadModel(B,MODELS.B)});
 }
 loadSet();
 
