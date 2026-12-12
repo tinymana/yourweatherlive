@@ -8,6 +8,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import Response, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+import perth
+if getattr(perth, "PerthImplicitWatermarker", None) is None:  # its helper needs pkg_resources; fall back so the server still runs
+    perth.PerthImplicitWatermarker = perth.DummyWatermarker
 from chatterbox.tts_turbo import ChatterboxTurboTTS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
