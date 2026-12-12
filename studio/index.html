@@ -83,15 +83,20 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #start p{font:500 30px/1.4 Barlow;margin:0;opacity:.85;max-width:1100px}
 #go{font:800 52px/1 "Barlow Condensed";background:var(--coral);color:#fff;border:0;border-radius:14px;padding:24px 70px;cursor:pointer}
 #go:focus-visible{outline:4px solid #fff;outline-offset:4px}
-#status{font:600 26px/1 "Barlow Condensed";opacity:.8}
+#status,#vstatus{font:600 26px/1 "Barlow Condensed";opacity:.8}
+.units{display:flex;background:#ffffff22;border-radius:30px;padding:5px}
+.units button{font:800 30px/1 "Barlow Condensed";border:0;background:none;color:#fff;padding:12px 30px;border-radius:24px;cursor:pointer}
+.units button[aria-pressed=true]{background:#fff;color:#0b4f7a}
 #mute{position:absolute;right:56px;bottom:84px;font:700 20px/1 "Barlow Condensed";background:#000a;color:#fff;border:1px solid #fff5;border-radius:6px;padding:10px 14px;cursor:pointer;opacity:.5}
 #mute:hover{opacity:1}
 </style>
 <div id="start">
   <img src="../assets/logo-1200.png" alt="Your Weather Live" style="width:820px;height:auto">
   <p>A 24/7 weather network run entirely by AI anchors Barry Metric and Sunny Skye. Press Go Live to start the broadcast with sound.</p>
+  <div class="units" role="group" aria-label="Temperature units"><button id="uF">°F</button><button id="uC">°C</button></div>
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
+  <div id="vstatus">Loading anchor voices…</div>
 </div>
 <button id="mute">Sound on</button>
 </div>
@@ -119,6 +124,10 @@ const CITIES=[
 const WMO={0:"Clear skies",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Rain showers",81:"Rain showers",82:"Violent downpours",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorms",96:"Storms with hail",99:"Storms with hail"};
 const cat=c=>c<=1?'clear':c==2?'partly':c==3?'cloud':c<=48?'fog':c<=67||(c>=80&&c<=82)?'rain':c<=86?'snow':'storm';
 const toF=c=>Math.round(c*9/5+32);
+const OPTS=new Set(location.hash.slice(1).split(/[&,]/));
+let UF=(()=>{if(OPTS.has('celsius'))return false;if(OPTS.has('fahrenheit'))return true;try{return localStorage.getItem('ywl-unit')!=='C'}catch(e){return true}})();
+const U=c=>UF?toF(c):Math.round(c),UL=()=>UF?'°F':'°C';
+const windSay=c=>UF?`${Math.round(c.wind*.621)} miles an hour`:`${c.wind} kilometers an hour`;
 let demo=false;
 
 async function loadWeather(){
@@ -170,15 +179,15 @@ function showCard(c){
   if(!c||cardCity===c)return;cardCity=c;const el=$('card');el.classList.add('swap');
   setTimeout(()=>{
     $('cCity').textContent=c.name;$('cCountry').textContent=c.country;$('cTime').textContent='Local time '+local(c);
-    $('cIcon').innerHTML=icon(c.code,c.day,120);$('cTemp').textContent=c.t+'°C';$('cF').textContent=toF(c.t)+'°F';
+    $('cIcon').innerHTML=icon(c.code,c.day,120);$('cTemp').textContent=U(c.t)+UL();$('cF').textContent=UF?c.t+'°C':toF(c.t)+'°F';
     $('cDesc').textContent=WMO[c.code]||'';$('cWind').textContent=`${c.wind} km/h · ${Math.round(c.wind*.621)} mph`;$('cHum').textContent=c.hum+'%';
-    $('days').innerHTML=c.daily.map((d,i)=>`<div><span>${dayName(d.tm,i)}</span>${icon(d.code,1,52)}<br>${d.hi}° / ${d.lo}°</div>`).join('');
+    $('days').innerHTML=c.daily.map((d,i)=>`<div><span>${dayName(d.tm,i)}</span>${icon(d.code,1,52)}<br>${U(d.hi)}° / ${U(d.lo)}°</div>`).join('');
     el.classList.remove('swap');
   },380);
   globeTo(c);
 }
 function ticker(){
-  const s=CITIES.map(c=>`<b>${c.name.toUpperCase()}</b> ${c.t}°C / ${toF(c.t)}°F · ${WMO[c.code]}`).join('<em>●</em>');
+  const s=CITIES.map(c=>`<b>${c.name.toUpperCase()}</b> ${UF?toF(c.t)+'°F / '+c.t+'°C':c.t+'°C / '+toF(c.t)+'°F'} · ${WMO[c.code]}`).join('<em>●</em>');
   const run=$('run');run.innerHTML=s+'<em>●</em>'+s+'<em>●</em>';
   requestAnimationFrame(()=>run.style.setProperty('--d',(run.scrollWidth/2/110)+'s'));
 }
@@ -313,7 +322,8 @@ function tick(now){
     a.head.rotation.x=a.talk?Math.sin(t*4.3+a.ph)*.04:Math.sin(t*.9+a.ph)*.02;
     a.head.rotation.z=Math.sin(t*.8+a.ph)*.03;
     a.pulse*=Math.pow(.02,dt);
-    const mo=a.talk?.18+.55*Math.abs(Math.sin(t*13+a.ph))*(.55+.45*Math.max(a.pulse,Math.abs(Math.sin(t*3.1)))):.13;
+    const lv=K.who&&(K.who=='A')==(a===A)?level():-1;
+    const mo=lv>=0?.13+Math.min(.62,lv*5.5):a.talk?.18+.55*Math.abs(Math.sin(t*13+a.ph))*(.55+.45*Math.max(a.pulse,Math.abs(Math.sin(t*3.1)))):.13;
     a.mouth.scale.y+=(mo-a.mouth.scale.y)*Math.min(1,dt*22);
     a.blink-=dt;const bl=a.blink<0;if(a.blink<-.12)a.blink=2+Math.random()*4;
     a.eyes.forEach(e=>e.scale.y=bl?.1:1);
@@ -338,7 +348,7 @@ function tick(now){
 /* ---------- writers' room ---------- */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const say=n=>n<0?'minus '+(-n):''+n;
-const deg=c=>`${say(c.t)} degrees Celsius, or ${say(toF(c.t))} Fahrenheit`;
+const deg=c=>UF?`${say(toF(c.t))} degrees`:`${say(c.t)} degrees Celsius`;
 const desc=c=>({clear:c.day?'clear skies':'clear skies overhead',partly:'partly cloudy skies',cloud:'overcast skies'})[cat(c.code)]||(WMO[c.code]||'').toLowerCase();
 const spokenTime=c=>{const d=new Date(Date.now()+c.off*1000),h=d.getUTCHours(),m=d.getUTCMinutes();const part=h<5?'at night':h<12?'in the morning':h<17?'in the afternoon':h<21?'in the evening':'at night';return`${h%12||12}${m?':'+String(m).padStart(2,'0'):" o'clock"} ${part}`};
 
@@ -353,7 +363,7 @@ const Q={
   storm:["If you hear thunder, head indoors. Barry, that includes you.","Stay inside, stay safe, and maybe unplug the toaster.","Lightning is nature's way of saying go back inside."],
   fog:["Foggy in {c}. Visibility is low, much like our budget.","Drive slow and use those low beams.","Mysterious. Very detective movie."],
   cloud:["Overcast. The sky is basically buffering.","Gray skies. Very moody. Very indie film.","Not sunny, not rainy. The sky is on hold music."],
-  wind:["Winds at {w} kilometers an hour. Hold onto your hat. Barry, hold onto your hair.","Breezy! Bad day for umbrellas, great day for kites."]
+  wind:["Winds at {w}. Hold onto your hat. Barry, hold onto your hair.","Breezy! Bad day for umbrellas, great day for kites."]
 };
 function quip(c){
   const k=cat(c.code);let b;
@@ -361,11 +371,11 @@ function quip(c){
   else if(c.wind>=38&&Math.random()<.6)b='wind';
   else if(c.t<=-15)b='frozen';else if(c.t<5)b='cold';else if(c.t>=31)b='scorch';
   else if(k=='cloud')b='cloud';else if(c.t>=20)b='nice';else b='crisp';
-  return pick(Q[b]).replace('{c}',c.name).replace('{t}',say(c.t)).replace('{w}',c.wind);
+  return pick(Q[b]).replace('{c}',c.name).replace('{t}',say(U(c.t))).replace('{w}',windSay(c));
 }
 function outlook(c){
   const d=c.daily,hi=Math.max(...d.map(x=>x.hi)),lo=Math.min(...d.map(x=>x.lo));
-  const trend=d[4].hi-d[0].hi;let s=`Over the next few days, highs up to ${say(hi)} and lows down to ${say(lo)}.`;
+  const trend=d[4].hi-d[0].hi;let s=`Over the next few days, highs up to ${say(U(hi))} and lows down to ${say(U(lo))}.`;
   s+=trend>=4?' Things warm up as the week goes on.':trend<=-4?' A cooldown is on the way, so keep a jacket nearby.':' Pretty steady overall.';
   const wet=d.slice(1).find(x=>x.pop>=60);if(wet){const n=new Date(wet.tm+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'});s+=cat(wet.code)=='snow'?` Watch for snow on ${n}.`:` Grab an umbrella on ${n}.`}
   return s;
@@ -405,12 +415,12 @@ function segExtremes(){
     {who:'B',text:quip(hot),city:hot,shot:'b'},
     {who:'B',text:`And the coldest is ${cold.name}, ${cold.country}, at a frosty ${deg(cold)}.`,city:cold,shot:'globe',gest:1},
     {who:'A',text:quip(cold),city:cold,shot:'a'}];
-  if(windy.wind>=35)s.push({who:'A',text:`Windiest city on the board: ${windy.name}, gusting around ${windy.wind} kilometers an hour.`,city:windy,shot:'globe'});
+  if(windy.wind>=35)s.push({who:'A',text:`Windiest city on the board: ${windy.name}, gusting around ${windSay(windy)}.`,city:windy,shot:'globe'});
   return s;
 }
 function segRound(){
   const s=[{who:'A',text:"Time for the lightning round, a quick spin around the planet.",shot:'two'}];
-  for(let i=0;i<4;i++){const c=nextCity();s.push({who:i%2?'A':'B',text:`${c.name}: ${desc(c)}, ${say(c.t)} degrees.`,city:c,shot:'globe'})}
+  for(let i=0;i<4;i++){const c=nextCity();s.push({who:i%2?'A':'B',text:`${c.name}: ${desc(c)}, ${say(U(c.t))} degrees.`,city:c,shot:'globe'})}
   s.push({who:'B',text:"And that's the world. Well, a good chunk of it.",shot:'wide'});return s;
 }
 const lines=t=>t.map(([who,text])=>({who,text:text.replace('{utc}',$('utc').textContent),shot:'wide'}));
@@ -426,7 +436,10 @@ function nextSeg(){
 }
 
 /* ---------- voices ---------- */
+/* Kokoro (free neural voices, runs in this browser) with the browser's built-in voices as backup */
 let sound=true,voices=[];
+const KVOICE={A:{voice:'am_michael',speed:1},B:{voice:'af_heart',speed:1.05}};
+const K={tts:null,ready:false,ctx:null,an:null,buf:null,who:null};
 const tts='speechSynthesis' in window;
 const loadV=()=>{voices=tts?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)):[]};
 if(tts){loadV();speechSynthesis.onvoiceschanged=loadV}
@@ -435,30 +448,70 @@ const voiceFor=w=>{
   return voices.find(v=>re.test(v.name))||voices[w=='A'?0:Math.min(1,voices.length-1)];
 };
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function speak(l){
+const spoken=t=>t.replace(/yourweather\.live/g,'your weather dot live');
+const vs=t=>{$('vstatus').textContent=t};
+async function loadKokoro(){
+  if(OPTS.has('basicvoices')){vs('Using basic voices');return}
+  try{
+    const m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
+    const prog=p=>{if(p&&p.status=='progress'&&p.total)vs(`Loading anchor voices… ${Math.round(p.loaded/p.total*100)}%`)};
+    const id='onnx-community/Kokoro-82M-v1.0-ONNX';
+    let gpu=false;try{gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){}
+    try{K.tts=await m.KokoroTTS.from_pretrained(id,{dtype:gpu?'fp32':'q8',device:gpu?'webgpu':'wasm',progress_callback:prog})}
+    catch(e){if(!gpu)throw e;K.tts=await m.KokoroTTS.from_pretrained(id,{dtype:'q8',device:'wasm',progress_callback:prog});gpu=false}
+    await K.tts.generate('Ready.',{voice:'af_heart'});
+    K.ready=true;vs('Anchor voices ready'+(gpu?' (graphics chip)':' (processor)'));
+  }catch(e){console.warn('Kokoro unavailable, using basic voices',e);vs('Using basic voices (neural voices could not load)')}
+}
+function audioCtx(){
+  if(!K.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;K.ctx=new C();K.an=K.ctx.createAnalyser();K.an.fftSize=1024;K.an.connect(K.ctx.destination);K.buf=new Float32Array(K.an.fftSize)}
+  if(K.ctx.state=='suspended')K.ctx.resume().catch(()=>{});
+  return K.ctx;
+}
+function level(){if(!K.an||!K.who)return 0;K.an.getFloatTimeDomainData(K.buf);let s=0;for(let i=0;i<K.buf.length;i+=4)s+=K.buf[i]*K.buf[i];return Math.sqrt(s/(K.buf.length/4))}
+function synth(l){
+  if(!K.ready)return null;
+  if(!l._p)l._p=Promise.race([K.tts.generate(spoken(l.text),KVOICE[l.who]),wait(25000).then(()=>null)]).catch(()=>null);
+  return l._p;
+}
+async function speakKokoro(l){
+  const a=await synth(l);const ctx=audioCtx();
+  if(!a||!a.audio||!ctx||!sound)return false;
+  const b=ctx.createBuffer(1,a.audio.length,a.sampling_rate);b.copyToChannel(a.audio,0);
+  const src=ctx.createBufferSource();src.buffer=b;src.connect(K.an);
+  K.who=l.who;
+  await new Promise(r=>{src.onended=r;src.start();setTimeout(r,b.duration*1000+1500)});
+  K.who=null;return true;
+}
+function speakBasic(l){
   const words=l.text.split(/\s+/).length,est=Math.max(1800,words*360);
   if(!sound||!tts||!voices.length)return wait(est);
   return new Promise(res=>{
     let done=false;const fin=()=>{if(!done){done=true;clearTimeout(w);res()}};
-    const u=new SpeechSynthesisUtterance(l.text.replace(/yourweather\.live/g,'your weather dot live'));const v=voiceFor(l.who);if(v)u.voice=v;
+    const u=new SpeechSynthesisUtterance(spoken(l.text));const v=voiceFor(l.who);if(v)u.voice=v;
     u.pitch=l.who=='A'?.82:1.12;u.rate=l.who=='A'?1:1.06;
     u.onboundary=()=>{(l.who=='A'?A:B).pulse=1};u.onend=fin;u.onerror=fin;
     const w=setTimeout(()=>{speechSynthesis.cancel();fin()},words*650+5000);
     speechSynthesis.speak(u);
   });
 }
+async function speak(l){if(K.ready&&sound&&await speakKokoro(l))return;await speakBasic(l)}
 async function show(){
+  let seg=nextSeg();
   for(;;){
-    for(const l of nextSeg()){
+    const next=nextSeg();
+    for(let i=0;i<seg.length;i++){
+      const l=seg[i];synth(l);synth(seg[i+1]||next[0]);
       const a=l.who=='A'?A:B,o=l.who=='A'?B:A;
       a.talk=true;o.talk=false;if(l.gest)a.gest=2.2;
       if(l.city)showCard(l.city);cut(l.shot);
       document.documentElement.style.setProperty('--a',a.color);
       $('who').textContent=a.name;$('cap').textContent=l.text;$('lt').classList.remove('off');
       await speak(l);a.talk=false;
-      await wait(380);
+      await wait(K.ready?250:380);
     }
-    $('lt').classList.add('off');await wait(900);
+    $('lt').classList.add('off');await wait(700);
+    seg=next;
   }
 }
 
@@ -469,13 +522,16 @@ async function boot(){
   $('status').textContent=demo?'Showing demo data in this preview':'Live weather loaded for '+CITIES.length+' cities';
   setInterval(()=>loadWeather(),15*60*1000);
   requestAnimationFrame(tick);
-  if(location.hash=='#autostart')begin();
+  if(OPTS.has('autostart'))begin();
 }
+function setUnit(f){UF=f;try{localStorage.setItem('ywl-unit',f?'F':'C')}catch(e){}$('uF').setAttribute('aria-pressed',f);$('uC').setAttribute('aria-pressed',!f);ticker();const c=cardCity;cardCity=null;if(c)showCard(c)}
+$('uF').addEventListener('click',()=>setUnit(true));$('uC').addEventListener('click',()=>setUnit(false));
+$('uF').setAttribute('aria-pressed',UF);$('uC').setAttribute('aria-pressed',!UF);
 function begin(){if(started)return;started=true;$('start').style.display='none';
-  if(tts){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}show()}
+  audioCtx();if(tts){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}show()}
 $('go').addEventListener('click',begin);
 $('mute').addEventListener('click',()=>{sound=!sound;$('mute').textContent=sound?'Sound on':'Sound off';if(!sound&&tts)speechSynthesis.cancel()});
-boot();
+boot();loadKokoro();
 })();
 </script>
 </body>

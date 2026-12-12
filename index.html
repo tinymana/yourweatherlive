@@ -46,6 +46,9 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
 #sugg button{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 16px;border-bottom:1px solid var(--line)}
 #sugg button:hover,#sugg button:focus{background:var(--bg)}
 .hbtn{height:44px;border-radius:22px;border:0;padding:0 16px;font:700 18px/1 "Barlow Condensed";background:#ffffff1f;color:#fff;flex:none}
+.seg{display:flex;flex:none;background:#ffffff1f;border-radius:22px;padding:4px}
+.seg button{border:0;background:none;color:#fff;font:700 18px/1 "Barlow Condensed";padding:9px 12px;border-radius:18px}
+.seg button[aria-pressed=true]{background:#fff;color:#0b4f7a}
 .watch{background:var(--coral);display:flex;align-items:center;gap:8px;text-decoration:none}
 .watch i{width:9px;height:9px;border-radius:50%;background:#fff;animation:bl 1.2s infinite}
 @keyframes bl{50%{opacity:.25}}
@@ -55,7 +58,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
   <a class="logo" href="#top" aria-label="yourweather.live home"><img class="full" src="assets/logo-600.png" alt="Your Weather Live" width="109" height="58"><img class="ico" src="assets/apple-touch-icon.png" alt="" width="42" height="42"></a>
   <div class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
     <input id="q" type="search" placeholder="Search any city" autocomplete="off" aria-label="Search any city"><div id="sugg" role="listbox"></div></div>
-  <button class="hbtn" id="unit" aria-label="Switch units">°F</button>
+  <div class="seg" role="group" aria-label="Temperature units"><button id="uF">°F</button><button id="uC">°C</button></div>
   <a class="hbtn watch" href="#live"><i></i><b>WATCH</b>&nbsp;LIVE</a>
 </div></header>
 
@@ -262,7 +265,7 @@ function render(){
   $('tNow').textContent=T(c.temperature_2m)+'°';
   $('cNow').textContent=WMO[c.weather_code]||'';
   $('hlNow').textContent=`High ${T(d.temperature_2m_max[0])}° · Low ${T(d.temperature_2m_min[0])}° · Feels like ${T(c.apparent_temperature)}°`;
-  $('unit').textContent=F?'°C':'°F';$('unit').setAttribute('aria-label','Switch to '+(F?'Celsius':'Fahrenheit'));
+  $('uF').setAttribute('aria-pressed',F);$('uC').setAttribute('aria-pressed',!F);
   $('demo').style.display=demo?'block':'none';
   const st=[["Wind",W(c.wind_speed_10m),`${compass(c.wind_direction_10m)}, gusts ${W(c.wind_gusts_10m)}`],["Humidity",c.relative_humidity_2m+'%',''],["UV index",Math.round(c.uv_index??d.uv_index_max[0]),uvLabel(c.uv_index??d.uv_index_max[0])],["Air quality",data.aqi??'—',aqiLabel(data.aqi)],["Sunrise",hhmm(d.sunrise[0]),'Sunset '+hhmm(d.sunset[0])],["Pressure",Math.round(c.pressure_msl)+' hPa',''],["Visibility",F?Math.round(c.visibility/1609)+' mi':Math.round(c.visibility/1000)+' km',''],["Rain chance",d.precipitation_probability_max[0]+'%','today']];
   $('stats').innerHTML=st.map(([a,b,s])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b><small>${esc(s)}</small></div>`).join('');
@@ -347,7 +350,7 @@ $('saved').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('saveBtn').addEventListener('click',()=>{const i=saved.findIndex(s=>s.name==place.name&&Math.abs(s.lat-place.lat)<.01);if(i>=0)saved.splice(i,1);else saved.push(place);saved=saved.slice(-6);store.set('pc-saved',saved);savedPills()});
 $('locBtn').addEventListener('click',()=>{if(!navigator.geolocation){$('locBtn').textContent='Location unavailable';return}
   navigator.geolocation.getCurrentPosition(p=>go({name:'My location',lat:p.coords.latitude,lon:p.coords.longitude,country:'',cc:''}),()=>{$('locBtn').textContent='Location blocked'})});
-$('unit').addEventListener('click',()=>{F=!F;store.set('pc-unitF',F);render();drawWorld()});
+const setU=f=>{F=f;store.set('pc-unitF',F);render();drawWorld()};$('uF').addEventListener('click',()=>setU(true));$('uC').addEventListener('click',()=>setU(false));
 
 /* go */
 async function go(p){
