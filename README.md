@@ -1,6 +1,6 @@
 # yourweather.live
 
-A Tiny Mana Studios production: a 24/7 AI-run weather channel and its companion website.
+A Tiny Mana Studios production: a 24/7 AI-run weather network and its website.
 
 | Page | Path | What it is |
 |---|---|---|

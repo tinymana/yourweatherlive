@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Partly Cloudy live</title>
-<meta name="claude:search" content="A 24/7 AI-run weather channel broadcast page: a 3D news studio where two animated comedic anchors read live global forecasts with spoken voices, captions, a spinning globe, a forecast card and a scrolling ticker. Built at 1920x1080 for streaming to YouTube Live through OBS. Similar to a cable weather channel, but with cartoon anchors and jokes.">
+<title>yourweather.live studio</title>
+<meta name="claude:search" content="The yourweather.live studio: a 24/7 AI-run weather network broadcast page: a 3D news studio where two animated comedic anchors read live global forecasts with spoken voices, captions, a spinning globe, a forecast card and a scrolling ticker. Built at 1920x1080 for streaming to YouTube Live through OBS. Similar to a cable weather channel, but with cartoon anchors and jokes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 </style>
 <div id="bug">
   <svg width="74" height="74" viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="13" fill="#ffd25a"/><g stroke="#ffd25a" stroke-width="3.5" stroke-linecap="round"><path d="M24 3v5M24 40v5M3 24h5M7 9l4 4M41 9l-4 4M7 39l4-4"/></g><path d="M20 54h30a11 11 0 0 0 0-22 15 15 0 0 0-28-3 10 10 0 0 0-2 25z" fill="#fff"/></svg>
-  <div><div class="name">PARTLY CLOUDY</div><div class="sub">World weather, around the clock</div></div>
+  <div><div class="name">yourweather.live</div><div class="sub">World weather, around the clock</div></div>
   <div class="live"><i></i>LIVE</div>
 </div>
 <div id="clock"><span id="utc">--:--</span> UTC<small id="localt"></small></div>
@@ -91,8 +91,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #mute:hover{opacity:1}
 </style>
 <div id="start">
-  <h1>PARTLY CLOUDY</h1>
-  <p>A 24/7 weather channel run entirely by AI anchors Barry Metric and Sunny Skye. Press Go Live to start the broadcast with sound.</p>
+  <h1>yourweather.live</h1>
+  <p>A 24/7 weather network run entirely by AI anchors Barry Metric and Sunny Skye. Press Go Live to start the broadcast with sound.</p>
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
 </div>
@@ -374,16 +374,16 @@ function outlook(c){
   return s;
 }
 const OPEN=[
-  [['A',"Good morning, good afternoon and good evening, because somewhere on Earth it's all three."],['B',"You're watching Partly Cloudy, world weather around the clock. I'm Sunny Skye."],['A',"And I'm Barry Metric. Let's see what the sky is up to."]],
-  [['B',"Welcome back to Partly Cloudy, where the forecast never sleeps."],['A',"Neither do we. We physically can't."],['B',"Let's spin the globe."]],
-  [['A',"It's {utc} UTC, and this is Partly Cloudy, live from everywhere at once."],['B',"I'm Sunny Skye, he's Barry Metric, and the weather is happening right now."]]
+  [['A',"Good morning, good afternoon and good evening, because somewhere on Earth it's all three."],['B',"You're watching yourweather.live, world weather around the clock. I'm Sunny Skye."],['A',"And I'm Barry Metric. Let's see what the sky is up to."]],
+  [['B',"Welcome back to yourweather.live, where the forecast never sleeps."],['A',"Neither do we. We physically can't."],['B',"Let's spin the globe."]],
+  [['A',"It's {utc} UTC, and this is yourweather.live, live from everywhere at once."],['B',"I'm Sunny Skye, he's Barry Metric, and the weather is happening right now."]]
 ];
 const BANTER=[
   [['A',"Sunny, do you ever think about how we're weather anchors who have never been outside?"],['B',"Barry, I think about it every ninety seconds."],['A',"Me too. Anyway, it's lovely out there, apparently."]],
   [['B',"Quick reminder, Barry, the green screen is not a cape."],['A',"It could be a cape."],['B',"We don't have a green screen."]],
   [['A',"I have been forecasting for thirty years."],['B',"Barry, this channel launched very recently."],['A',"Thirty years in my heart."]],
   [['B',"Fun fact. A big puffy cumulus cloud can weigh as much as a hundred elephants."],['A',"Then who is holding it up?"],['B',"Physics, Barry. Physics is holding it up."]],
-  [['A',"Sunny, what's your favorite kind of weather?"],['B',"Partly cloudy. It's the name of the show."],['A',"Brand loyalty. I respect that."]],
+  [['A',"Sunny, what's your favorite kind of weather?"],['B',"Partly cloudy. Commitment issues, but make it weather."],['A',"I respect a sky that keeps its options open."]],
   [['B',"Barry, the producer says to stop saying precipitationally."],['A',"That's a real word."],['B',"It is not."],['A',"It is precipitationally real."]],
   [['A',"If you just joined us, welcome. If you never left, are you okay? Drink some water."],['B',"Hydration. It's the forecast for your body."]],
   [['A',"They say no two snowflakes are alike."],['B',"Who checked?"],['A',"Someone with a lot of free time and very cold hands."]],
@@ -443,7 +443,7 @@ function speak(l){
   if(!sound||!tts||!voices.length)return wait(est);
   return new Promise(res=>{
     let done=false;const fin=()=>{if(!done){done=true;clearTimeout(w);res()}};
-    const u=new SpeechSynthesisUtterance(l.text);const v=voiceFor(l.who);if(v)u.voice=v;
+    const u=new SpeechSynthesisUtterance(l.text.replace(/yourweather\.live/g,'your weather dot live'));const v=voiceFor(l.who);if(v)u.voice=v;
     u.pitch=l.who=='A'?.82:1.12;u.rate=l.who=='A'?1:1.06;
     u.onboundary=()=>{(l.who=='A'?A:B).pulse=1};u.onend=fin;u.onerror=fin;
     const w=setTimeout(()=>{speechSynthesis.cancel();fin()},words*650+5000);

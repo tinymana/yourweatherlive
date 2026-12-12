@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Partly Cloudy weather</title>
-<meta name="claude:search" content="Companion website for the Partly Cloudy 24/7 AI weather channel. Search any city for current conditions, an hourly temperature chart, a 10-day forecast, air quality, UV, sunrise and sunset, a live radar map and the live stream, with jokes from the AI anchors. An ad-free alternative to big weather sites.">
+<title>yourweather.live</title>
+<meta name="claude:search" content="Website of yourweather.live, a 24/7 AI-run weather network. Search any city for current conditions, an hourly temperature chart, a 10-day forecast, air quality, UV, sunrise and sunset, a live radar map and the live stream, with jokes from the AI anchors. An ad-free alternative to big weather sites.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -45,7 +45,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
 @media(max-width:700px){.logo span{display:none}.watch b{display:none}}
 </style>
 <header><div class="wrap">
-  <a class="logo" href="#top"><svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="13" fill="#ffc531"/><path d="M20 54h30a11 11 0 0 0 0-22 15 15 0 0 0-28-3 10 10 0 0 0-2 25z" fill="#fff"/></svg><span>PARTLY CLOUDY</span></a>
+  <a class="logo" href="#top"><svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="13" fill="#ffc531"/><path d="M20 54h30a11 11 0 0 0 0-22 15 15 0 0 0-28-3 10 10 0 0 0-2 25z" fill="#fff"/></svg><span>yourweather.live</span></a>
   <div class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
     <input id="q" type="search" placeholder="Search any city" autocomplete="off" aria-label="Search any city"><div id="sugg" role="listbox"></div></div>
   <button class="hbtn" id="unit" aria-label="Switch units">°F</button>
@@ -85,7 +85,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
     <div class="btns" id="saved"></div>
   </div>
   <div class="take">
-    <div class="who"><div class="av" id="av" style="background:#ff6b4a">BM</div><div><span id="anc">Barry Metric</span><div style="font:600 15px/1.2 Barlow;opacity:.85">Partly Cloudy anchor</div></div></div>
+    <div class="who"><div class="av" id="av" style="background:#ff6b4a">BM</div><div><span id="anc">Barry Metric</span><div style="font:600 15px/1.2 Barlow;opacity:.85">yourweather.live anchor</div></div></div>
     <p id="quip"></p>
     <div class="btns"><button class="pill" id="locBtn">Use my location</button><button class="pill" id="saveBtn">Save city</button></div>
   </div>
@@ -153,7 +153,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
     <div class="desk"></div><div class="lbug">● LIVE</div>
   </div>
   <div>
-    <h2 style="font-size:44px">Partly Cloudy, live 24/7</h2>
+    <h2 style="font-size:44px">yourweather.live, on air 24/7</h2>
     <p>Barry Metric and Sunny Skye cover the whole planet around the clock, one city at a time. Real forecasts, questionable jokes.</p>
     <a class="hbtn watch" id="ytlink" href="https://www.youtube.com" style="display:inline-flex;height:48px;font-size:20px"><i></i>Watch on YouTube</a>
     <p class="note" style="color:#ffffffb0;margin-top:12px">The player turns on once the YouTube channel ID is set in the page settings.</p>
@@ -176,7 +176,7 @@ footer a{color:#fff}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 </style>
 <footer><div class="wrap">
-  <div><b style="color:#fff;font:800 22px/1 'Barlow Condensed'">PARTLY CLOUDY</b><br>A Tiny Mana Studios production. No ads, no pop-ups, no autoplay video.</div>
+  <div><b style="color:#fff;font:800 22px/1 'Barlow Condensed'">yourweather.live</b><br>A Tiny Mana Studios production. No ads, no pop-ups, no autoplay video.</div>
   <div>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Radar by <a href="https://www.rainviewer.com/">RainViewer</a>. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. US alerts from the <a href="https://www.weather.gov/">National Weather Service</a>.</div>
 </div></footer>
 
@@ -347,7 +347,7 @@ async function go(p){
   place=p;store.set('pc-last',p);$('place').textContent=p.name;
   data=await forecast(p);render();take();alerts(p);radar(p);
 }
-if(YT_CHANNEL){$('screen').innerHTML=`<iframe src="https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(YT_CHANNEL)}&mute=1" title="Partly Cloudy live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;$('ytlink').href='https://www.youtube.com/channel/'+encodeURIComponent(YT_CHANNEL)+'/live'}
+if(YT_CHANNEL){$('screen').innerHTML=`<iframe src="https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(YT_CHANNEL)}&mute=1" title="yourweather.live live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;$('ytlink').href='https://www.youtube.com/channel/'+encodeURIComponent(YT_CHANNEL)+'/live'}
 go(store.get('pc-last',{name:'Los Angeles',admin:'California',country:'United States',cc:'US',lat:34.05,lon:-118.24}));
 world();
 })();
