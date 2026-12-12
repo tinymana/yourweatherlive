@@ -6,6 +6,7 @@
 <title>yourweather.live studio</title>
 <meta name="claude:search" content="The yourweather.live studio: a 24/7 AI-run weather network broadcast page: a 3D news studio where two animated comedic anchors read live global forecasts with spoken voices, captions, a spinning globe, a forecast card and a scrolling ticker. Built at 1920x1080 for streaming to YouTube Live through OBS. Similar to a cable weather channel, but with cartoon anchors and jokes.">
 <link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +75,43 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #tick .run em{font-style:normal;opacity:.6;margin:0 20px}
 @keyframes mq{to{transform:translateX(-50%)}}
 </style>
+
+<style>
+#bug,#clock,#demo{z-index:3}#lt,#tick,#mute{z-index:4}
+#gfx{position:absolute;inset:0;z-index:2;background:radial-gradient(circle at 30% 20%,#0e6aa5,#041c2e 70%);opacity:0;pointer-events:none;transition:opacity .45s}
+#gfx.on{opacity:1}
+#gfx .band{position:absolute;left:330px;top:58px;right:330px;display:flex;align-items:center;justify-content:center;gap:16px}
+#gfx .band b{font:800 64px/1 "Barlow Condensed";color:var(--sun);text-shadow:0 4px 0 #b3401f,0 8px 24px #0009;letter-spacing:1px;transform:skewX(-8deg);white-space:nowrap}
+#gfx .band small{font:700 26px/1 "Barlow Condensed";background:#e3201b;padding:6px 10px;border-radius:4px}
+.gp{position:absolute;left:56px;right:56px;top:205px;bottom:255px;display:none}
+.gp.on{display:block}
+#radar{border-radius:18px;overflow:hidden}
+#rmap{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:#0a1a2a;border:4px solid #36c5f0;box-shadow:0 0 0 6px #04203588,0 20px 60px #000a}
+#rmap .leaflet-control-attribution{font-size:13px;background:#0008;color:#ccd}
+#rmap .leaflet-control-attribution a{color:#fff}
+#sweep{position:absolute;left:50%;top:50%;width:1300px;height:1300px;margin:-650px 0 0 -650px;border-radius:50%;background:conic-gradient(from 0deg,#36f08a00 0deg,#36f08a00 300deg,#36f08a55 355deg,#9fffc8aa 360deg);animation:sw 4s linear infinite;pointer-events:none;mix-blend-mode:screen;z-index:500}
+@keyframes sw{to{transform:rotate(360deg)}}
+#rlabel{position:absolute;left:24px;top:20px;z-index:600;background:#041c2ee8;border-left:8px solid var(--coral);padding:12px 18px;font:800 40px/1 "Barlow Condensed"}
+#rlabel small{display:block;font:600 22px/1.3 "Barlow Condensed";opacity:.8}
+#rtime2{position:absolute;right:24px;top:20px;z-index:600;background:#041c2ee8;padding:12px 16px;font:700 28px/1 "Barlow Condensed"}
+#rnone{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:700 36px/1.3 "Barlow Condensed";text-align:center;z-index:550;background:radial-gradient(circle,#0f3550,#06192a)}
+#chart svg{width:100%;height:100%;overflow:visible}
+.rk{display:grid;grid-template-columns:1fr 1fr;gap:40px;height:100%}
+.rk h3{font:800 54px/1 "Barlow Condensed";margin:0 0 20px}
+.rr{display:grid;grid-template-columns:250px minmax(0,1fr) 130px;align-items:center;gap:16px;margin:0 0 22px;font:700 40px/1 "Barlow Condensed"}
+.rr i{display:block;height:58px;border-radius:0 12px 12px 0}
+.rr span:last-child{text-align:right}
+#fact .fc{height:100%;display:grid;grid-template-columns:330px minmax(0,1fr);gap:50px;align-items:center;background:#041c2ecc;border-radius:24px;border:4px solid var(--sun);padding:40px 60px}
+#fact .lab{font:800 34px/1 "Barlow Condensed";color:var(--sun);margin-bottom:16px}
+#fact .tx{font:600 52px/1.2 Barlow,sans-serif}
+</style>
+<div id="gfx">
+  <div class="band"><b id="gtitle">DOPPLER 9000</b><small>LIVE</small></div>
+  <div class="gp" id="radar"><div id="rmap"></div><div id="rnone">Live radar appears on the hosted site</div><div id="sweep"></div><div id="rlabel"></div><div id="rtime2"></div></div>
+  <div class="gp" id="chart"></div>
+  <div class="gp" id="rank"></div>
+  <div class="gp" id="fact"></div>
+</div>
 <div id="lt" class="off"><div id="who">BARRY METRIC</div><div id="cap"></div></div>
 <div id="tick"><div class="lab">AROUND THE WORLD</div><div class="run" id="run"></div></div>
 
@@ -102,6 +140,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -274,6 +314,41 @@ function anchor(o){
 const A=anchor({x:-1.6,style:'barry',name:'BARRY METRIC',suit:'#2c3e63',tie:'#ff6b4a',skin:'#f0c29e',nose:'#e3a983',hair:'#5a3a22',color:'#ff6b4a'});
 const B=anchor({x:.4,style:'sunny',name:'SUNNY SKYE',suit:'#e9eef5',tie:'#36c5f0',skin:'#b57a52',nose:'#a3694a',hair:'#1f1410',color:'#36c5f0'});
 
+/* 3D model anchors: drop barry.glb / sunny.glb into assets/anchors/ and they replace the built-in anchors.
+   Mouth: a shape key named like jawOpen / mouthOpen, or a bone named like jaw / mouth. Blink: a shape key named like blink. */
+const MODELS={A:{url:'../assets/anchors/barry.glb',height:2.55,y:0,rotY:0},B:{url:'../assets/anchors/sunny.glb',height:2.55,y:0,rotY:0}};
+function loadModel(a,cfg){
+  if(!THREE.GLTFLoader)return;
+  new THREE.GLTFLoader().load(cfg.url,gl=>{
+    const m=gl.scene,wrap=new THREE.Group();wrap.add(m);
+    const box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
+    const k=cfg.height/(sz.y||1);m.scale.setScalar(k);m.position.set(-ctr.x*k,-box.min.y*k+cfg.y,-ctr.z*k);wrap.rotation.y=cfg.rotY;
+    const mod={wrap,mouth:[],blink:[],jaw:null,head:null,mixer:null};
+    m.traverse(o=>{
+      if(o.isMesh&&o.morphTargetDictionary){for(const[n,i]of Object.entries(o.morphTargetDictionary)){
+        if(/jaw.?open|mouth.?open|^open|viseme_?aa|^aa$|mouth_?a$/i.test(n))mod.mouth.push([o,i]);
+        else if(/blink|eyes?.?closed/i.test(n))mod.blink.push([o,i]);}}
+      if(o.isBone||o.type=='Bone'||o.isObject3D){const n=o.name||'';
+        if(!mod.jaw&&/jaw|mouth|chin/i.test(n)&&!o.isMesh){mod.jaw=o;o.userData.r0=o.rotation.clone()}
+        if(!mod.head&&/^(.*[^a-z])?head$/i.test(n)&&!o.isMesh){mod.head=o;o.userData.r0=o.rotation.clone()}}
+    });
+    if(gl.animations&&gl.animations.length){mod.mixer=new THREE.AnimationMixer(m);const idle=gl.animations.find(c=>/idle|breath/i.test(c.name))||gl.animations[0];mod.mixer.clipAction(idle).play()}
+    a.g.children.forEach(c=>c.visible=false);a.g.add(wrap);a.model=mod;
+    console.log(`Anchor model loaded: ${cfg.url} (mouth shapes ${mod.mouth.length}, jaw bone ${mod.jaw?mod.jaw.name:'none'}, head bone ${mod.head?mod.head.name:'none'})`);
+  },undefined,()=>{});
+}
+loadModel(A,MODELS.A);loadModel(B,MODELS.B);
+function driveModel(a,t,dt,blinking){
+  const md=a.model,open=Math.max(0,Math.min(1,(a.mouth.scale.y-.13)/.62));
+  md.mouth.forEach(([o,i])=>o.morphTargetInfluences[i]=open);
+  md.blink.forEach(([o,i])=>o.morphTargetInfluences[i]=blinking?1:0);
+  if(md.jaw){const r=md.jaw.userData.r0;md.jaw.rotation.set(r.x+open*.45,r.y,r.z)}
+  const nod=-open*.14+(a.talk?Math.sin(t*4.3+a.ph)*.03:Math.sin(t*.9+a.ph)*.015);
+  if(md.head){const r=md.head.userData.r0;md.head.rotation.set(r.x+nod,r.y+a.look*.8,r.z+Math.sin(t*.8+a.ph)*.04)}
+  else{md.wrap.rotation.set(nod*.5,MODELS[a===A?'A':'B'].rotY+a.look*.6,Math.sin(t*.8+a.ph)*.03);md.wrap.position.y=open*.04}
+  if(md.mixer)md.mixer.update(dt);
+}
+
 /* globe */
 const globeTilt=new THREE.Group();globeTilt.position.set(3.3,2.35,-1.2);scene.add(globeTilt);
 const globe=new THREE.Group();globeTilt.add(globe);
@@ -360,6 +435,7 @@ function tick(now){
     hand.sh.rotation.x+=((a.gest>0?-1.15:a.talk?-.45+Math.sin(t*2.6)*.08:-.35)-hand.sh.rotation.x)*Math.min(1,dt*5);
     hand.el.rotation.x+=((a.gest>0?-.6:a.talk?-1.15+Math.sin(t*3.4+a.ph)*.18:-1.07)-hand.el.rotation.x)*Math.min(1,dt*5);
     hand.sh.rotation.z+=((a.gest>0?.5:.12)-hand.sh.rotation.z)*Math.min(1,dt*5);
+    if(a.model)driveModel(a,t,dt,bl);
   }
   let d=gSpinT-gSpin;gSpin+=d*Math.min(1,dt*1.6);gTilt+=(gTiltT-gTilt)*Math.min(1,dt*1.6);
   globe.rotation.y=gSpin;globeTilt.rotation.x=gTilt;
@@ -379,49 +455,108 @@ const desc=c=>({clear:c.day?'clear skies':'clear skies overhead',partly:'partly 
 const spokenTime=c=>{const d=new Date(Date.now()+c.off*1000),h=d.getUTCHours(),m=d.getUTCMinutes();const part=h<5?'at night':h<12?'in the morning':h<17?'in the afternoon':h<21?'in the evening':'at night';return`${h%12||12}${m?':'+String(m).padStart(2,'0'):" o'clock"} ${part}`};
 
 const Q={
-  scorch:["Sunscreen is not optional there. It's practically a personality.","That's the kind of heat where your car seat becomes a stovetop.","Drink water. Then drink more water. Then hug a fan."],
-  nice:["Honestly, that's just showing off.","Somebody in {c} is having a perfect day, and we are stuck in this studio.","Picnic weather. A picnic is a meeting, but with sandwiches."],
-  crisp:["Crisp. Sweater weather. The sweater is the real star of the day.","Sunny but cool. The weather version of a polite handshake.","Great day for a walk. Not a jog. Let's not get crazy."],
-  cold:["That's cold enough to make your phone battery quit out of spite.","Layers, people. Then layers on top of the layers.","Wear a hat. Your ears will thank you, quietly, because they're frozen."],
-  frozen:["{t} degrees? That's not weather, that's a freezer with a zip code.","At that temperature you don't go outside. You make a short visit to outside.","Cold enough that coffee has a deadline."],
-  rain:["Umbrella day. Not the cute little one. The big serious one.","The puddles are winning in {c}.","Perfect day to stay in and pretend you're being productive."],
-  snow:["Snow in {c}! Somebody is building a snowman and naming it after their boss.","Shovel's out, back's sore. Classic tradition.","Drive slow, leave early, and respect the snow."],
-  storm:["If you hear thunder, head indoors. Barry, that includes you.","Stay inside, stay safe, and maybe unplug the toaster.","Lightning is nature's way of saying go back inside."],
-  fog:["Foggy in {c}. Visibility is low, much like our budget.","Drive slow and use those low beams.","Mysterious. Very detective movie."],
-  cloud:["Overcast. The sky is basically buffering.","Gray skies. Very moody. Very indie film.","Not sunny, not rainy. The sky is on hold music."],
-  wind:["Winds at {w}. Hold onto your hat. Barry, hold onto your hair.","Breezy! Bad day for umbrellas, great day for kites."]
+  scorch:["{t} degrees! That's not a forecast, that's a threat. Stay in the shade and hydrate like it's your job.","It is so hot in {c} the sidewalks are filing complaints. Drink water. Then drink more water.","You could bake cookies on the dashboard. Please don't. Just stay cool and drink water.","The sun woke up and chose violence. Sunscreen, people. Slather it on."],
+  nice:["Perfect weather. Gorgeous. Unbearable. I'm so jealous I could scream.","Somebody in {c} is having the best day of their life, and it is not me, trapped behind this desk.","This is the weather people put in brochures. Go outside. That's an order.","Chef's kiss. Ten out of ten. The sky in {c} deserves a raise."],
+  crisp:["Crisp! Hoodie weather! The hoodie is the real hero of today's story.","Cool and sunny. The weather equivalent of a firm, respectful handshake.","Great day for a brisk walk. Not a jog. Let's not get crazy."],
+  cold:["That's cold enough to make your phone battery quit out of pure spite.","Layers. Then layers on top of the layers. Then a coat. Then regret.","Wear a hat. Your ears will thank you, quietly, because they are frozen solid.","That is nose-hair-freezing cold. Bundle up, {c}."],
+  frozen:["{t} degrees?! That is not weather. That is a freezer with a zip code!","At that temperature you don't go outside. You make a brief, panicked visit to outside.","It's so cold in {c} the coffee has an expiration time. Drink fast!","Your eyelashes can literally frost over at that temperature. Cover your face and stay warm."],
+  rain:["Umbrella day! Not the cute little one. The big, serious, business umbrella.","The puddles are winning in {c}. The puddles are always winning.","Perfect day to stay inside and pretend you're being productive.","It's pouring! Even the ducks are looking for a roof."],
+  snow:["SNOW in {c}! Somebody out there is building a snowman and naming it after their boss.","Shovels out! Backs sore! A beautiful winter tradition.","Drive slow, leave early, and respect the snow. The snow does not respect you."],
+  storm:["Thunderstorms! When thunder roars, go indoors. Barry, that includes you, buddy.","Lightning is nature's way of saying get back inside, right now.","Stay inside, stay safe, and let the sky have its little tantrum."],
+  fog:["Foggy in {c}! Visibility is low, much like our production budget.","Fog! Drive slow and use your low beams. High beams just make it worse.","Very mysterious. Very detective movie. Someone in {c} is definitely being followed."],
+  cloud:["Overcast. The sky is basically buffering.","Gray skies. Very moody. Very indie film. The sky has a podcast now.","Not sunny, not rainy. The sky is on hold music."],
+  wind:["Winds at {w}! Hold onto your hat. Barry, hold onto your hair. Both of them.","It's windy! Terrible day for umbrellas. Fantastic day for dramatic hair flips."]
 };
+const REACT=["Unbelievable.","Write that down, everybody!","The sky has spoken!","I'm getting chills. Or that's the air conditioning.","Incredible. Truly. I need a minute.","Wow. Just wow. Next!"];
 function quip(c){
   const k=cat(c.code);let b;
   if(k=='storm')b='storm';else if(k=='snow')b='snow';else if(k=='rain')b='rain';else if(k=='fog')b='fog';
   else if(c.wind>=38&&Math.random()<.6)b='wind';
   else if(c.t<=-15)b='frozen';else if(c.t<5)b='cold';else if(c.t>=31)b='scorch';
   else if(k=='cloud')b='cloud';else if(c.t>=20)b='nice';else b='crisp';
-  return pick(Q[b]).replace('{c}',c.name).replace('{t}',say(U(c.t))).replace('{w}',windSay(c));
+  return pick(Q[b]).replace(/\{c\}/g,c.name).replace('{t}',say(U(c.t))).replace('{w}',windSay(c));
 }
 function outlook(c){
   const d=c.daily,hi=Math.max(...d.map(x=>x.hi)),lo=Math.min(...d.map(x=>x.lo));
   const trend=d[4].hi-d[0].hi;let s=`Over the next few days, highs up to ${say(U(hi))} and lows down to ${say(U(lo))}.`;
-  s+=trend>=4?' Things warm up as the week goes on.':trend<=-4?' A cooldown is on the way, so keep a jacket nearby.':' Pretty steady overall.';
+  s+=trend>=4?' It warms right up as the week goes on.':trend<=-4?' A cooldown is coming, so keep a jacket close.':' Pretty steady overall. Boring, but steady.';
   const wet=d.slice(1).find(x=>x.pop>=60);if(wet){const n=new Date(wet.tm+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'});s+=cat(wet.code)=='snow'?` Watch for snow on ${n}.`:` Grab an umbrella on ${n}.`}
   return s;
 }
+
+/* facts: keep them true, then roast them */
+const WFACTS=[
+  ["Lightning","A lightning bolt heats the air around it to roughly five times hotter than the surface of the Sun."],
+  ["Hottest ever","The hottest air temperature officially on record is 134 degrees Fahrenheit, at Furnace Creek in Death Valley, back in 1913."],
+  ["Coldest ever","The coldest temperature ever recorded on Earth was minus 128.6 degrees Fahrenheit, at Vostok Station in Antarctica, in 1983."],
+  ["Raindrops","Raindrops aren't teardrop shaped. Small ones are round, and big ones flatten out like hamburger buns as they fall."],
+  ["Wettest","Mawsynram, in northeast India, is one of the wettest places on Earth, averaging around eleven meters of rain a year."],
+  ["Driest","Parts of Chile's Atacama Desert can go years without a single measurable drop of rain."],
+  ["Snowflakes","Almost every snowflake has six sides, because of the way water molecules lock together when they freeze."],
+  ["Same storm","Hurricanes, typhoons and cyclones are the same kind of storm. They just get different names depending on which ocean they're in."],
+  ["Fastest gust","The fastest wind gust ever measured outside a tornado was 253 miles an hour, on Barrow Island in Australia, during Cyclone Olivia in 1996."],
+  ["Lightning count","Lightning strikes somewhere on Earth roughly 40 to 50 times every single second."],
+  ["Thunder math","Count the seconds between a lightning flash and the thunder, then divide by five. That's roughly how many miles away the strike was."],
+  ["Giant hail","The biggest hailstone on record in the United States fell in Vivian, South Dakota, in 2010. It was eight inches across."],
+  ["Hurricane","The word hurricane comes from the Taíno people of the Caribbean, from their word for a storm spirit."],
+  ["Fog","Fog is just a cloud that got lazy and decided to sit on the ground."],
+  ["Tornadoes","The United States gets more tornadoes than any other country, around twelve hundred a year."],
+  ["Biggest desert","Antarctica is the largest desert on Earth. Deserts are about how little precipitation falls, not about sand."],
+  ["Rainbows","Rainbows are actually full circles. The ground just gets in the way. From an airplane, you can sometimes see the whole ring."],
+  ["Rain smell","That smell after rain has a name: petrichor. It comes from plant oils and a compound made by bacteria in the soil."],
+  ["Doppler","Doppler radar can tell whether raindrops are moving toward it or away from it, which is how forecasters spot rotation inside storms."]
+];
+const WREACT=["I did not need to know that, and now I can't stop thinking about it.","Science is incredible and also deeply upsetting.","I'm going to tell everyone at Thanksgiving. Whether they like it or not.","That's the most metal thing I've heard all day.","Nature is wild. Absolutely unhinged."];
+const PFACTS={
+  "Los Angeles":"Los Angeles is famous for June Gloom, a thick marine layer that rolls in off the Pacific in early summer.",
+  "New York":"Central Park has been keeping official weather records since 1869.",
+  "Anchorage":"On the summer solstice, Anchorage gets more than nineteen hours of daylight. In December, it gets about five and a half.",
+  "Honolulu":"Honolulu's all-time record high is only in the mid nineties Fahrenheit, thanks to the ocean and the trade winds.",
+  "Mexico City":"Mexico City sits about seventy-three hundred feet up, which is why nights there get surprisingly chilly.",
+  "Lima":"Lima is one of the driest capital cities on Earth, even though it's often wrapped in a gray coastal mist called garúa.",
+  "São Paulo":"São Paulo's old nickname is the land of drizzle.",
+  "Buenos Aires":"Buenos Aires literally means good airs, or fair winds.",
+  "Ushuaia":"Ushuaia calls itself the southernmost city in the world. It's the jumping-off point for trips to Antarctica.",
+  "Reykjavík":"Reykjavík is the northernmost capital of any country in the world.",
+  "London":"Here's a shocker: London gets less rain in a year than Rome does.",
+  "Paris":"The Eiffel Tower can grow about six inches taller on hot summer days, because the iron expands in the heat.",
+  "Madrid":"Madrid is the highest capital city in the European Union, at around two thousand feet.",
+  "Berlin":"Berlin sits farther north than Calgary, in Canada.",
+  "Moscow":"In Moscow, snow usually sticks around on the ground for about four months a year.",
+  "Cairo":"Cairo gets barely an inch of rain in a whole year.",
+  "Lagos":"Lagos doesn't get one rainy season. It gets two.",
+  "Nairobi":"Nairobi is almost on the equator, but it sits so high up that it stays pleasantly mild most of the year.",
+  "Cape Town":"When clouds pour over Table Mountain in Cape Town, locals call it the tablecloth.",
+  "Dubai":"Summer highs in Dubai regularly top a hundred and four degrees Fahrenheit.",
+  "Mumbai":"Mumbai gets most of its rain in just four monsoon months, from June to September.",
+  "Bangkok":"Bangkok is regularly ranked among the hottest big cities on the planet, on average, all year round.",
+  "Singapore":"Singapore is only about one degree north of the equator, so it's warm and humid basically every day of the year.",
+  "Beijing":"In spring, winds can blow dust from the Gobi Desert all the way into Beijing.",
+  "Seoul":"Seoul has a summer rainy season so famous it has its own name: jangma.",
+  "Tokyo":"In Japan, cherry blossom forecasts are a national event, tracked city by city every spring.",
+  "Sydney":"In Sydney, New Year's Eve fireworks happen in the middle of summer.",
+  "Auckland":"People in Auckland like to say the city can have four seasons in one day.",
+  "Yakutsk":"Yakutsk is often called the coldest city on Earth. January averages around minus thirty-eight Celsius.",
+  "Toronto":"Lake Ontario keeps Toronto a little milder in winter than the rest of southern Ontario."
+};
 const OPEN=[
-  [['A',"Good morning, good afternoon and good evening, because somewhere on Earth it's all three."],['B',"You're watching yourweather.live, world weather around the clock. I'm Sunny Skye."],['A',"And I'm Barry Metric. Let's see what the sky is up to."]],
-  [['B',"Welcome back to yourweather.live, where the forecast never sleeps."],['A',"Neither do we. We physically can't."],['B',"Let's spin the globe."]],
-  [['A',"It's {utc} UTC, and this is yourweather.live, live from everywhere at once."],['B',"I'm Sunny Skye, he's Barry Metric, and the weather is happening right now."]]
+  [['A',"Good morning, good afternoon, and good evening, because somewhere on this beautiful rock, it's all three!"],['B',"You're watching yourweather.live, the planet's weather, live, all day, every day, forever. I'm Sunny Skye."],['A',"And I'm Barry Metric. Let's see what the sky is up to. It's always up to something."]],
+  [['B',"Welcome back to yourweather.live, where the forecast never sleeps!"],['A',"Neither do we! We physically cannot! Please send help!"],['B',"Let's spin the globe!"]],
+  [['A',"It's {utc} UTC, and this is yourweather.live, broadcasting live from everywhere at once!"],['B',"I'm Sunny Skye, he's Barry Metric, and the weather is happening right now, whether you like it or not."]]
 ];
 const BANTER=[
   [['A',"Sunny, do you ever think about how we're weather anchors who have never been outside?"],['B',"Barry, I think about it every ninety seconds."],['A',"Me too. Anyway, it's lovely out there, apparently."]],
   [['B',"Quick reminder, Barry, the green screen is not a cape."],['A',"It could be a cape."],['B',"We don't have a green screen."]],
-  [['A',"I have been forecasting for thirty years."],['B',"Barry, this channel launched very recently."],['A',"Thirty years in my heart."]],
-  [['B',"Fun fact. A big puffy cumulus cloud can weigh as much as a hundred elephants."],['A',"Then who is holding it up?"],['B',"Physics, Barry. Physics is holding it up."]],
+  [['A',"I have been forecasting for thirty years."],['B',"Barry, this network launched very recently."],['A',"Thirty years in my heart, Sunny."]],
+  [['B',"Fun fact. A big puffy cumulus cloud can weigh as much as a hundred elephants."],['A',"Then who is holding it up?!"],['B',"Physics, Barry. Physics is holding it up."]],
   [['A',"Sunny, what's your favorite kind of weather?"],['B',"Partly cloudy. Commitment issues, but make it weather."],['A',"I respect a sky that keeps its options open."]],
   [['B',"Barry, the producer says to stop saying precipitationally."],['A',"That's a real word."],['B',"It is not."],['A',"It is precipitationally real."]],
   [['A',"If you just joined us, welcome. If you never left, are you okay? Drink some water."],['B',"Hydration. It's the forecast for your body."]],
-  [['A',"They say no two snowflakes are alike."],['B',"Who checked?"],['A',"Someone with a lot of free time and very cold hands."]],
+  [['A',"They say no two snowflakes are alike."],['B',"Who checked?!"],['A',"Someone with a lot of free time and very cold hands."]],
   [['B',"Barry, why do you always point at the globe?"],['A',"So people know it's round."],['B',"Groundbreaking reporting."]],
-  [['A',"Sunny, I've got a weather joke."],['B',"Is it the one about the fog?"],['A',"I can't see where it's going."],['B',"That's the one."]]
+  [['A',"Sunny, I've got a weather joke."],['B',"Is it the one about the fog?"],['A',"I can't see where it's going."],['B',"That's the one. It's always the one."]],
+  [['B',"Barry, the Doppler 9000 is making a weird noise."],['A',"That's just it thinking."],['B',"It's on fire, Barry."],['A',"That's how it thinks."]],
+  [['A',"I'd like to apologize to the city of Seattle."],['B',"Why?"],['A',"No reason. Just feels like they deserve an apology."]],
 ];
 let order=[],oi=0;
 const nextCity=()=>{if(oi>=order.length){order=[...CITIES].sort(()=>Math.random()-.5);oi=0}return order[oi++]};
@@ -429,37 +564,118 @@ let lead='A';
 const other=w=>w=='A'?'B':'A';
 function segCity(){
   const c=nextCity(),L=lead,O=other(L);lead=O;
-  const intro=pick([`Let's head to ${c.name}, ${c.country}. It's ${deg(c)}, with ${desc(c)}.`,`Over in ${c.name}, it's ${spokenTime(c)}, ${deg(c)}, with ${desc(c)}.`,`Next stop, ${c.name}. Right now, ${deg(c)} with ${desc(c)}.`]);
-  const s=[{who:L,text:intro,city:c,shot:'globe',gest:1},{who:O,text:quip(c),city:c,shot:O=='A'?'a':'b'},{who:L,text:outlook(c),city:c,shot:'two'}];
-  if(Math.random()<.35)s.push({who:O,text:pick(["Got it.","Noted. Very noted.","Write that down, everybody.","The sky has spoken."]),city:c,shot:'wide'});
+  const intro=pick([`Let's head to ${c.name}, ${c.country}! It's ${deg(c)}, with ${desc(c)}.`,`Over in ${c.name}, it's ${spokenTime(c)}. ${deg(c)}, with ${desc(c)}.`,`Next stop, ${c.name}! Right now, ${deg(c)} with ${desc(c)}.`,`Ladies and gentlemen, ${c.name}! Currently ${deg(c)}, and ${desc(c)}.`]);
+  const s=[{who:L,text:intro,city:c,shot:'globe',gest:1},{who:O,text:quip(c),city:c,shot:O=='A'?'a':'b'}];
+  if(PFACTS[c.name]&&Math.random()<.45)s.push({who:L,text:'Fun fact! '+PFACTS[c.name],city:c,shot:'two'},{who:O,text:pick(REACT),city:c,shot:O=='A'?'a':'b'});
+  s.push({who:L,text:outlook(c),city:c,shot:'two'});
   return s;
 }
-function segExtremes(){
-  const hot=CITIES.reduce((a,b)=>b.t>a.t?b:a),cold=CITIES.reduce((a,b)=>b.t<a.t?b:a),windy=CITIES.reduce((a,b)=>b.wind>a.wind?b:a);
-  const s=[{who:'B',text:"Time for the Hot Seat and the Deep Freeze.",shot:'two'},
-    {who:'A',text:`The hottest spot on our map right now is ${hot.name}, at ${deg(hot)}.`,city:hot,shot:'globe',gest:1},
-    {who:'B',text:quip(hot),city:hot,shot:'b'},
-    {who:'B',text:`And the coldest is ${cold.name}, ${cold.country}, at a frosty ${deg(cold)}.`,city:cold,shot:'globe',gest:1},
-    {who:'A',text:quip(cold),city:cold,shot:'a'}];
-  if(windy.wind>=35)s.push({who:'A',text:`Windiest city on the board: ${windy.name}, gusting around ${windSay(windy)}.`,city:windy,shot:'globe'});
-  return s;
+function segRadar(){
+  const wet=CITIES.filter(c=>['rain','storm','snow'].includes(cat(c.code))),c=wet.length?pick(wet):pick(CITIES),isWet=wet.includes(c);
+  const g={type:'radar',city:c};
+  return[
+    {who:'A',text:pick(["Let's fire up the Doppler 9000! It cost more than this entire building.","Time for radar! Sunny, warm up the Doppler 9000. Gently. It's sensitive.","Roll the radar! I've been waiting all hour for this!"]),gfx:g,city:c},
+    {who:'B',text:isWet?`There it is, ${cat(c.code)=='snow'?'snow':'rain'} lighting up the map around ${c.name}. ${pick(["Green means rain. Yellow means more rain. Red means cancel your plans.","Those colors are not a vibe. They are a warning.","That blob has a name, and its name is Wet."])}`:`Radar's quiet around ${c.name} right now. ${pick(["Suspiciously quiet.","The sky is plotting something.","Enjoy it. Nature is just loading."])}`,gfx:g,city:c},
+    {who:'A',text:pick(["Every color on this map is real, live radar. Unlike my hair.","If you see red over your house, close the windows and rethink your afternoon.","Radar works by bouncing radio waves off raindrops. Basically, we yell at the sky and listen for the echo."]),gfx:g,city:c}
+  ];
+}
+function segChart(){
+  const c=nextCity(),g={type:'chart',city:c};
+  return[
+    {who:pick(['A','B']),text:pick([`Let's break down the next five days in ${c.name}. Data is beautiful, and so am I.`,`Chart time! ${c.name}, your next five days, in glorious high definition.`]),gfx:g,city:c},
+    {who:'B',text:outlook(c),gfx:g,city:c},
+    {who:'A',text:quip(c),gfx:g,city:c}
+  ];
+}
+function segRank(){
+  const s=[...CITIES].sort((a,b)=>b.t-a.t),hot=s[0],cold=s[s.length-1],g={type:'rank'};
+  return[
+    {who:'B',text:"It's time for the Big Board! Who's baking, and who's freezing?!",gfx:g},
+    {who:'A',text:`Leading the sweat league: ${hot.name}, at ${deg(hot)}. ${quip(hot)}`,gfx:g,city:hot},
+    {who:'B',text:`And bringing up the rear, shivering: ${cold.name}, at ${deg(cold)}. ${quip(cold)}`,gfx:g,city:cold}
+  ];
+}
+let fi=Math.floor(Math.random()*WFACTS.length);
+function segFact(){
+  const f=WFACTS[fi++%WFACTS.length],g={type:'fact',fact:f};
+  return[{who:'B',text:pick(["It's time for a weather fact! Brace yourselves.","Weather fact! Barry, hold my coffee."]),gfx:g},{who:'A',text:f[1],gfx:g},{who:'B',text:pick(WREACT),gfx:g}];
 }
 function segRound(){
-  const s=[{who:'A',text:"Time for the lightning round, a quick spin around the planet.",shot:'two'}];
+  const s=[{who:'A',text:"Lightning round! A quick spin around the planet. Go, go, go!",shot:'two'}];
   for(let i=0;i<4;i++){const c=nextCity();s.push({who:i%2?'A':'B',text:`${c.name}: ${desc(c)}, ${say(U(c.t))} degrees.`,city:c,shot:'globe'})}
-  s.push({who:'B',text:"And that's the world. Well, a good chunk of it.",shot:'wide'});return s;
+  s.push({who:'B',text:"And that's the world! Well, a good chunk of it.",shot:'wide'});return s;
 }
 const lines=t=>t.map(([who,text])=>({who,text:text.replace('{utc}',$('utc').textContent),shot:'wide'}));
-const RUN=['open','city','city','city','banter','city','city','extremes','city','city','banter','round','city','city'];
+const RUN=['open','city','city','radar','city','fact','city','chart','banter','city','rank','city','radar','city','fact','round','city','chart','banter'];
 let ri=0,bi=Math.floor(Math.random()*BANTER.length);
 function nextSeg(){
   const k=RUN[ri++%RUN.length];
   if(k=='open')return lines(pick(OPEN));
   if(k=='banter')return lines(BANTER[bi++%BANTER.length]).map((l,i)=>({...l,shot:i?(l.who=='A'?'a':'b'):'two'}));
-  if(k=='extremes')return segExtremes();
+  if(k=='radar')return segRadar();
+  if(k=='chart')return segChart();
+  if(k=='rank')return segRank();
+  if(k=='fact')return segFact();
   if(k=='round')return segRound();
   return segCity();
 }
+
+
+/* ---------- full-screen graphics: radar, charts, rankings, facts ---------- */
+let rmap=null,rframes=[],rlayers=[],rfi=0,rtimer=null,rhost='';
+async function radarData(){
+  try{const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');const j=await r.json();rhost=j.host;rframes=(j.radar.past||[]).slice(-10);return true}catch(e){return false}
+}
+async function showRadar(c){
+  $('rlabel').innerHTML='';$('rlabel').append(c.name.toUpperCase());const sm=document.createElement('small');sm.textContent=`${WMO[c.code]} · ${U(c.t)}${UL()}`;$('rlabel').append(sm);
+  if(!window.L){$('rnone').style.display='flex';return}
+  if(!rmap){
+    rmap=L.map('rmap',{zoomControl:false,attributionControl:true,fadeAnimation:true,zoomSnap:.25});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:10,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(rmap);
+    rmap.setView([c.lat,c.lon],5);
+  }
+  rmap.invalidateSize();rmap.flyTo([c.lat,c.lon],5.5,{duration:2.5});
+  const ok=await radarData();$('rnone').style.display=ok?'none':'flex';
+  if(!ok)return;
+  rlayers.forEach(l=>rmap.removeLayer(l));
+  rlayers=rframes.map(f=>L.tileLayer(`${rhost}${f.path}/256/{z}/{x}/{y}/4/1_1.png`,{opacity:0,zIndex:5,maxNativeZoom:7,maxZoom:10,attribution:'Radar: RainViewer'}).addTo(rmap));
+  rfi=0;clearInterval(rtimer);
+  rtimer=setInterval(()=>{if(!rlayers.length)return;rlayers.forEach((l,i)=>l.setOpacity(i==rfi?.85:0));const f=rframes[rfi];if(f)$('rtime2').textContent=new Date(f.time*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'UTC'})+' UTC';rfi=(rfi+1)%rlayers.length},450);
+}
+function showChart(c){
+  const d=c.daily,W=1808,H=650,pad=70,top=120,bot=H-125;
+  const hi=Math.max(...d.map(x=>U(x.hi))),lo=Math.min(...d.map(x=>U(x.lo))),sp=Math.max(1,hi-lo);
+  const y=v=>bot-(v-lo)/sp*(bot-top),cw=(W-pad*2)/5;
+  let g=`<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="bg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6b4a"/><stop offset=".5" stop-color="#ffc531"/><stop offset="1" stop-color="#36c5f0"/></linearGradient></defs>`;
+  g+=`<text x="${W/2}" y="40" fill="#fff" font-family="Barlow Condensed" font-weight="800" font-size="52" text-anchor="middle">${esc(c.name.toUpperCase())}: THE NEXT FIVE DAYS</text>`;
+  d.forEach((x,i)=>{const cx=pad+cw*i+cw/2,yh=y(U(x.hi)),yl=y(U(x.lo));
+    g+=`<rect x="${cx-55}" y="${yh}" width="110" height="${Math.max(8,yl-yh)}" rx="16" fill="url(#bg)"/>`;
+    g+=`<text x="${cx}" y="${yh-16}" fill="#fff" font-family="Barlow Condensed" font-weight="800" font-size="46" text-anchor="middle">${U(x.hi)}°</text>`;
+    g+=`<text x="${cx}" y="${yl+44}" fill="#bfe4ff" font-family="Barlow Condensed" font-weight="700" font-size="36" text-anchor="middle">${U(x.lo)}°</text>`;
+    g+=`<text x="${cx}" y="${H-10}" fill="#fff" font-family="Barlow Condensed" font-weight="800" font-size="34" text-anchor="middle">${dayName(x.tm,i)}${x.pop>=30?' · '+x.pop+'%':''}</text>`;
+  });
+  $('chart').innerHTML=g+'</svg>';
+}
+function showRank(){
+  const s=[...CITIES].sort((a,b)=>b.t-a.t),hot=s.slice(0,6),cold=s.slice(-6).reverse(),mx=U(s[0].t),mn=U(s[s.length-1].t),sp=Math.max(1,mx-mn);
+  const row=(c,col,w)=>`<div class="rr"><span>${esc(c.name)}</span><i style="width:${Math.max(6,w*100)}%;background:${col}"></i><span>${U(c.t)}${UL()}</span></div>`;
+  $('rank').innerHTML=`<div class="rk"><div><h3 style="color:#ff8a6a">BAKING</h3>${hot.map(c=>row(c,'linear-gradient(90deg,#ffc531,#ff6b4a)',(U(c.t)-mn)/sp)).join('')}</div><div><h3 style="color:#7fd3ff">FREEZING</h3>${cold.map(c=>row(c,'linear-gradient(90deg,#bfe9ff,#36c5f0)',(mx-U(c.t))/sp)).join('')}</div></div>`;
+}
+function showFact(f){
+  $('fact').innerHTML=`<div class="fc"><div>${icon(f[0]=='Lightning'||f[0]=='Lightning count'||f[0]=='Thunder math'?95:f[0]=='Snowflakes'||f[0]=='Coldest ever'?73:f[0]=='Hottest ever'||f[0]=='Driest'?0:63,1,300)}</div><div><div class="lab">WEATHER FACT · ${esc(f[0].toUpperCase())}</div><div class="tx"></div></div></div>`;
+  $('fact').querySelector('.tx').textContent=f[1];
+}
+const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const GT={radar:'DOPPLER 9000',chart:'FORECAST-O-MATIC',rank:'THE BIG BOARD',fact:'WEATHER FACT'};
+let gfxKey=null;
+function showGfx(g){
+  const key=g.type+(g.city?g.city.name:'')+(g.fact?g.fact[0]:'');
+  if(key===gfxKey)return;gfxKey=key;
+  document.querySelectorAll('.gp').forEach(p=>p.classList.toggle('on',p.id==g.type));
+  $('gtitle').textContent=GT[g.type];$('gfx').classList.add('on');$('card').style.visibility='hidden';
+  if(g.type=='radar')showRadar(g.city);else if(g.type=='chart')showChart(g.city);else if(g.type=='rank')showRank();else showFact(g.fact);
+}
+function hideGfx(){if(!gfxKey)return;gfxKey=null;$('gfx').classList.remove('on');$('card').style.visibility='';clearInterval(rtimer)}
 
 /* ---------- voices ---------- */
 /* Kokoro (free neural voices, runs in this browser) with the browser's built-in voices as backup */
@@ -530,7 +746,8 @@ async function show(){
       const l=seg[i];synth(l);synth(seg[i+1]||next[0]);
       const a=l.who=='A'?A:B,o=l.who=='A'?B:A;
       a.talk=true;o.talk=false;if(l.gest)a.gest=2.2;
-      if(l.city)showCard(l.city);cut(l.shot);
+      if(l.gfx)showGfx(l.gfx);else hideGfx();
+      if(l.city)showCard(l.city);cut(l.shot||'wide');
       document.documentElement.style.setProperty('--a',a.color);
       $('who').textContent=a.name;$('cap').textContent=l.text;$('lt').classList.remove('off');
       await speak(l);a.talk=false;

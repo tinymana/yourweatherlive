@@ -22,9 +22,22 @@ Both pages are plain HTML with no build step. Hosting is GitHub Pages from the `
 - **Units:** Fahrenheit by default. Switch on the start screen, or add `#celsius` to the address.
 - **Autostart:** add `#autostart` (for example `/studio/#autostart&celsius`). Chrome still needs one click before it plays sound unless it's launched with autoplay allowed.
 
+## Anchor models
+
+Drop `barry.glb` and `sunny.glb` into `assets/anchors/` and they replace the built-in anchors automatically.
+
+- Format: GLB (binary glTF), facing forward, waist-up or full body. Size doesn't matter; the studio scales them.
+- Mouth: a shape key named like `jawOpen` or `mouthOpen`, or a jaw bone with "jaw" in its name. It flaps in time with the voice, Muppet-style.
+- Optional: a shape key named like `blink`, a bone named `Head`, and an idle animation.
+- Per-model size and position tweaks live in `MODELS` near the top of the anchor code in `studio/index.html`.
+
+## Show segments
+
+City forecasts with place facts, the Doppler 9000 radar (live RainViewer frames on a CARTO map), the Forecast-O-Matic 5-day chart, the Big Board hot/cold rankings, weather facts, banter and the lightning round.
+
 ## Data
 
 - Forecasts and air quality: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, attribution in the site footer)
 - Radar: [RainViewer](https://www.rainviewer.com/)
-- Map tiles: © OpenStreetMap contributors
+- Map tiles: © OpenStreetMap contributors, © CARTO (studio radar)
 - US alerts: National Weather Service
