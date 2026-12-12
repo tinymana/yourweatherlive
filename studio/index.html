@@ -771,7 +771,7 @@ function segCity(){
   if(Math.random()<.35)s.push({who:O,text:pick([`${NM(L)}, where are we headed?`,`Alright ${NM(L)}, take us somewhere.`,`Where to next, ${NM(L)}?`,`${NM(L)}, what've you got for me?`]),city:c,shot:O=='A'?'a':'b'});
   const t=T(c),cd=cond(c);
   s.push({who:L,text:pick([
-    `${c.name}! It's ${tShort(c)} there, and it's ${t} and ${cd}.`,
+    `${c.name}! It's ${tShort(c)} there. ${cap1(t)} and ${cd}.`,
     `Let's swing by ${c.name}. ${cap1(t)} and ${cd} right now.`,
     `Okay, ${c.name}, ${c.country}. Right now? ${cap1(t)}, ${cd}.`,
     `${NM(O)}, check this out. ${c.name}. ${cap1(t)} and ${cd}.`,
