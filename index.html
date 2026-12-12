@@ -337,9 +337,9 @@ async function radar(p){
     if(!map){$('map').innerHTML='';$('map').style.display='block';$('map').style.padding='0';
       map=L.map('map',{zoomControl:true,attributionControl:true}).setView([p.lat,p.lon],7);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© OpenStreetMap'}).addTo(map);
-      frames=(j.radar.past||[]).concat(j.radar.nowcast||[]);
-      layers=frames.map(f=>L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/4/1_1.png`,{opacity:0,zIndex:5,attribution:'RainViewer'}).addTo(map));
-      fi=Math.max(0,(j.radar.past||[]).length-1);showFrame();
+      frames=(j.radar.past||[]).slice(-6);
+      layers=frames.map(f=>L.tileLayer(`${j.host}${f.path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,zIndex:5,tileSize:512,zoomOffset:-1,maxNativeZoom:7,attribution:'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>'}).addTo(map));
+      fi=Math.max(0,frames.length-1);showFrame();
     }else map.setView([p.lat,p.lon],7);
   }catch(e){}
 }

@@ -87,6 +87,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 .gp.on{display:block}
 #radar{border-radius:18px;overflow:hidden}
 #rmap{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:#0a1a2a;border:4px solid #36c5f0;box-shadow:0 0 0 6px #04203588,0 20px 60px #000a}
+#rmap .darkmap{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9) saturate(.6)}
 #rmap .leaflet-control-attribution{font-size:13px;background:#0008;color:#ccd}
 #rmap .leaflet-control-attribution a{color:#fff}
 #sweep{position:absolute;left:50%;top:50%;width:1300px;height:1300px;margin:-650px 0 0 -650px;border-radius:50%;background:conic-gradient(from 0deg,#36f08a00 0deg,#36f08a00 300deg,#36f08a55 355deg,#9fffc8aa 360deg);animation:sw 4s linear infinite;pointer-events:none;mix-blend-mode:screen;z-index:500}
@@ -172,7 +173,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 7</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 8</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -943,21 +944,21 @@ function nextSeg(){
 /* ---------- full-screen graphics: radar, charts, rankings, facts ---------- */
 let rmap=null,rframes=[],rlayers=[],rfi=0,rtimer=null,rhost='';
 async function radarData(){
-  try{const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');const j=await r.json();rhost=j.host;rframes=(j.radar.past||[]).slice(-10);return true}catch(e){return false}
+  try{const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');const j=await r.json();rhost=j.host;rframes=(j.radar.past||[]).slice(-6);return true}catch(e){return false}
 }
 async function showRadar(c){
   $('rlabel').innerHTML='';$('rlabel').append(c.name.toUpperCase());const sm=document.createElement('small');sm.textContent=`${WMO[c.code]} · ${U(c.t)}${UL()}`;$('rlabel').append(sm);
   if(!window.L){$('rnone').style.display='flex';return}
   if(!rmap){
     rmap=L.map('rmap',{zoomControl:false,attributionControl:true,fadeAnimation:true,zoomSnap:.25});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:10,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(rmap);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:10,className:'darkmap',attribution:'© OpenStreetMap contributors'}).addTo(rmap);
     rmap.setView([c.lat,c.lon],5);
   }
   rmap.invalidateSize();rmap.flyTo([c.lat,c.lon],5.5,{duration:2.5});
   const ok=await radarData();$('rnone').style.display=ok?'none':'flex';
   if(!ok)return;
   rlayers.forEach(l=>rmap.removeLayer(l));
-  rlayers=rframes.map(f=>L.tileLayer(`${rhost}${f.path}/256/{z}/{x}/{y}/4/1_1.png`,{opacity:0,zIndex:5,maxNativeZoom:7,maxZoom:10,attribution:'Radar: RainViewer'}).addTo(rmap));
+  rlayers=rframes.map(f=>L.tileLayer(`${rhost}${f.path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,zIndex:5,tileSize:512,zoomOffset:-1,maxNativeZoom:7,maxZoom:10,attribution:'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>'}).addTo(rmap));
   rfi=0;clearInterval(rtimer);
   rtimer=setInterval(()=>{if(!rlayers.length)return;rlayers.forEach((l,i)=>l.setOpacity(i==rfi?.85:0));const f=rframes[rfi];if(f)$('rtime2').textContent=new Date(f.time*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'UTC'})+' UTC';rfi=(rfi+1)%rlayers.length},450);
 }
