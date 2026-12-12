@@ -28,10 +28,11 @@ def slim(name,ratio):
     for kn,dl in deltas.items():
         sk=d.shape_key_add(name=kn,from_mix=False)
         for j,v in enumerate(d.data.vertices):sk.data[j].co=v.co+dl[near[j]]
+    for p in d.data.polygons:p.use_smooth=True
     nm=src.name;bpy.data.objects.remove(src);d.name=nm
     log(nm,"verts",n,"->",len(d.data.vertices),"faces",len(d.data.polygons))
-slim('MOUTH RIG | Gus visemes',.15)
-slim('MOUTH RIG | June visemes',.07)
+slim('MOUTH RIG | Gus visemes',.32)
+slim('MOUTH RIG | June visemes',.16)
 for a in bpy.data.objects:
     if a.type=='ARMATURE' and a.animation_data:a.animation_data.action=None  # keep the static seated pose, no baked clip
 
