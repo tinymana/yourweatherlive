@@ -14,7 +14,7 @@ Both pages are plain HTML with no build step. Hosting is GitHub Pages from the `
 1. On the streaming computer, open `https://www.yourweather.live/studio/` in Chrome and click **Go Live** (Chrome needs one click before it can speak).
 2. In OBS, add a **Window Capture** of that Chrome window, plus audio capture for Chrome, at 1920×1080.
 3. Paste your YouTube stream key into OBS (Settings → Stream) and start streaming.
-4. In `index.html`, set `YT_CHANNEL` to the YouTube channel ID so the website shows the live player.
+4. The website's player is already set to the YouTube channel @muppetweather (`YT_CHANNEL` in `index.html`). It shows the stream whenever the channel is live.
 
 ## Studio options
 
