@@ -111,7 +111,30 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <div class="gp" id="chart"></div>
   <div class="gp" id="rank"></div>
   <div class="gp" id="fact"></div>
+  <div class="gp" id="gcard"></div>
+  <div class="gp" id="travel"></div>
 </div>
+<style>
+#breaking{position:absolute;left:0;right:0;top:0;z-index:5;pointer-events:none;display:none}
+#breaking.on{display:block}
+#breaking .bar{background:#d0140f;height:96px;display:flex;align-items:center;gap:24px;padding:0 40px 0 520px;box-shadow:0 8px 30px #000a;animation:bk 1s steps(2) infinite}
+#breaking b{font:800 60px/1 "Barlow Condensed";letter-spacing:2px}
+#breaking span{font:700 38px/1 "Barlow Condensed"}
+@keyframes bk{50%{background:#8f0b08}}
+#gcard .fc,#travel .fc{height:100%;display:grid;grid-template-columns:440px minmax(0,1fr);gap:50px;align-items:center;background:#041c2ecc;border-radius:24px;border:4px solid var(--sun);padding:40px 60px}
+#gcard .big{font:800 170px/.9 "Barlow Condensed";color:var(--sun);text-align:center}
+#gcard .big small{display:block;font:700 40px/1 "Barlow Condensed";color:#fff;margin-top:12px}
+#gcard .lab{font:800 34px/1 "Barlow Condensed";color:var(--sun);margin-bottom:16px}
+#gcard .tx{font:600 48px/1.25 Barlow,sans-serif;white-space:pre-line}
+#travel .tv{height:100%;display:grid;grid-template-columns:1fr 1fr;gap:40px}
+#travel .col{border-radius:24px;padding:36px 44px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#travel .go{background:linear-gradient(160deg,#1f9d55,#0b5d33);border:4px solid #8ff0b4}
+#travel .no{background:linear-gradient(160deg,#c62a12,#6e1306);border:4px solid #ffb09c}
+#travel h3{font:800 60px/1 "Barlow Condensed";margin:0}
+#travel .city{font:800 96px/1 "Barlow Condensed"}
+#travel .wx{display:flex;align-items:center;gap:18px;font:700 44px/1 "Barlow Condensed"}
+</style>
+<div id="breaking"><div class="bar"><b>BREAKING WEATHER</b><span id="bktx"></span></div></div>
 <div id="lt" class="off"><div id="who">BARRY METRIC</div><div id="cap"></div></div>
 <div id="tick"><div class="lab">AROUND THE WORLD</div><div class="run" id="run"></div></div>
 
@@ -725,10 +748,125 @@ function segRound(){
   for(let i=0;i<4;i++){const c=nextCity();s.push({who:i%2?'A':'B',text:`${c.name}: ${desc(c)}, ${say(U(c.t))} degrees.`,city:c,shot:'globe'})}
   s.push({who:'B',text:"And that's the world! Well, a good chunk of it.",shot:'wide'});return s;
 }
+/* ---------- more segments: history, holidays, travel, hot takes, weatherscopes, breaking ---------- */
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const HISTORY=[
+  [1,4,1998,"The Great Ice Storm","Days of freezing rain coated Quebec, Ontario and the northeastern United States in ice, and millions of people lost power."],
+  [1,12,1888,"The Children's Blizzard","A sudden blizzard swept the Great Plains on a mild morning and caught thousands of people outdoors."],
+  [1,22,1943,"Spearfish, South Dakota","The temperature jumped 49 degrees Fahrenheit in two minutes, from minus 4 to 45, thanks to a warm chinook wind."],
+  [1,28,1977,"The Buffalo Blizzard","Hurricane-force gusts and blowing snow shut down Buffalo, New York, for days."],
+  [2,6,1978,"The Blizzard of '78","A monster nor'easter buried New England and stranded drivers on the highways around Boston."],
+  [2,15,2021,"The Texas Freeze","A brutal Arctic outbreak knocked out power for millions of people across Texas."],
+  [3,11,1888,"The Great Blizzard of 1888","Parts of the Northeast got around four feet of snow, with drifts reportedly reaching rooftops."],
+  [3,12,1993,"The Storm of the Century","One massive storm dumped snow from Alabama to Maine and spun up tornadoes in Florida."],
+  [3,18,1925,"The Tri-State Tornado","The deadliest tornado in US history tore across Missouri, Illinois and Indiana."],
+  [4,14,1921,"Silver Lake, Colorado","About 76 inches of snow fell in 24 hours, a long-standing US record."],
+  [4,27,2011,"The 2011 Super Outbreak","More than 300 tornadoes touched down across the South in just a few days."],
+  [5,3,1999,"The Bridge Creek-Moore Tornado","Doppler radar measured winds around 300 miles an hour inside this Oklahoma tornado, among the fastest ever recorded."],
+  [6,29,2021,"Lytton, British Columbia","Lytton hit 121 degrees Fahrenheit, the hottest temperature ever recorded in Canada."],
+  [7,10,1913,"Furnace Creek, Death Valley","The thermometer reached 134 degrees Fahrenheit, still the official world record."],
+  [7,19,2022,"Britain Hits 40","The United Kingdom recorded 40 degrees Celsius for the first time ever."],
+  [7,21,1983,"Vostok Station, Antarctica","Scientists measured minus 128.6 degrees Fahrenheit, the coldest temperature ever recorded on Earth."],
+  [8,24,1992,"Hurricane Andrew","Andrew slammed into South Florida as a Category 5 hurricane."],
+  [8,29,2005,"Hurricane Katrina","Katrina made landfall on the Gulf Coast and flooding swamped much of New Orleans."],
+  [9,2,1935,"The Labor Day Hurricane","The most intense hurricane ever to hit the United States struck the Florida Keys."],
+  [9,8,1900,"The Galveston Hurricane","The deadliest natural disaster in US history struck Galveston, Texas."],
+  [10,15,1987,"The Great Storm of 1987","Hurricane-force winds roared across southern England overnight and flattened around fifteen million trees."],
+  [10,29,2012,"Superstorm Sandy","Sandy came ashore in New Jersey and pushed a record storm surge into New York City."],
+  [11,10,1975,"The Edmund Fitzgerald","The freighter went down in a ferocious storm on Lake Superior. Yes, the one from the song."],
+  [11,11,1911,"The Great Blue Norther","A violent cold front swept the central US, and some cities went from record highs to record lows in a single day."],
+  [12,23,2022,"Winter Storm Elliott","A historic blizzard paralyzed Buffalo, New York, over the Christmas weekend."],
+  [12,26,1999,"Windstorm Lothar","Hurricane-force winds tore across France, Switzerland and Germany on Boxing Day."]
+];
+function historyPick(){
+  const now=new Date(),doy=(m,d)=>Math.floor((Date.UTC(2001,m-1,d)-Date.UTC(2001,0,1))/864e5),today=doy(now.getMonth()+1,now.getDate());
+  const scored=HISTORY.map(h=>{let dd=doy(h[0],h[1])-today;if(dd<-182)dd+=365;if(dd>182)dd-=365;return{h,dd}}).sort((a,b)=>Math.abs(a.dd)-Math.abs(b.dd));
+  return pick(scored.slice(0,3));
+}
+function segHistory(){
+  const {h,dd}=historyPick(),when=dd===0?`On this very day in ${h[2]}`:`Back on ${MONTHS[h[0]-1]} ${h[1]}, ${h[2]}`,g={type:'history',h};
+  return[
+    {who:'A',text:pick(["Let's open the weather history vault! Sunny, the dust.","Time travel time! Weather history, with your hosts, who were not alive then."]),gfx:g},
+    {who:'B',text:`${when}: ${h[3]}. ${h[4]}`,gfx:g},
+    {who:'A',text:pick(["And people think today is dramatic.","History is just weather that happened a long time ago, and it was wild.","I'd like to formally apologize to everyone who lived through that.","Nature, take a day off. Please."]),gfx:g}
+  ];
+}
+function holidays(y){
+  const nth=(m,dow,n)=>{const d=new Date(y,m,1);let c=0;while(true){if(d.getDay()==dow&&++c==n)return new Date(d);d.setDate(d.getDate()+1)}};
+  const lastMon=m=>{const d=new Date(y,m+1,0);while(d.getDay()!=1)d.setDate(d.getDate()-1);return d};
+  const easter=(()=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)})();
+  return[["New Year's Day",new Date(y,0,1),'party'],["Valentine's Day",new Date(y,1,14),'love'],["St. Patrick's Day",new Date(y,2,17),'green'],["Easter",easter,'spring'],["Mother's Day",nth(4,0,2),'family'],["Memorial Day",lastMon(4),'bbq'],["Father's Day",nth(5,0,3),'family'],["the Fourth of July",new Date(y,6,4),'fireworks'],["Labor Day",nth(8,1,1),'bbq'],["Halloween",new Date(y,9,31),'spooky'],["Thanksgiving",nth(10,4,4),'family'],["Christmas",new Date(y,11,25),'xmas'],["New Year's Eve",new Date(y,11,31),'party']];
+}
+function nextHoliday(){
+  const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const all=[...holidays(now.getFullYear()),...holidays(now.getFullYear()+1)].map(([n,d,k])=>({n,k,days:Math.round((d-t0)/864e5)})).filter(x=>x.days>=0).sort((a,b)=>a.days-b.days);
+  return all[0];
+}
+function segHoliday(){
+  const h=nextHoliday(),snow=CITIES.filter(c=>cat(c.code)=='snow'),cold=[...CITIES].sort((a,b)=>a.t-b.t),warm=[...CITIES].sort((a,b)=>b.t-a.t);
+  const count=h.days===0?`It's ${h.n}! Today!`:h.days===1?`${h.n} is tomorrow!`:`Only ${h.days} days until ${h.n}!`;
+  let watch;
+  if(h.k=='xmas')watch=snow.length?`White Christmas watch! Right now it's snowing in ${snow.slice(0,3).map(c=>c.name).join(' and ')}. Somebody hire those cities a choir.`:`White Christmas watch! Nobody on our map is getting snow right now. The coldest spot is ${cold[0].name}, at ${deg(cold[0])}. Close enough.`;
+  else if(h.k=='spooky')watch=`Spooky weather watch: the creepiest skies on our map belong to ${(CITIES.find(c=>cat(c.code)=='fog')||cold[0]).name}. Boo.`;
+  else if(h.k=='fireworks'||h.k=='bbq')watch=`Grill report: the best barbecue weather on the planet right now is in ${warm.find(c=>['clear','partly'].includes(cat(c.code))&&c.t<33)?.name||warm[0].name}.`;
+  else if(h.k=='love')watch=`Romance report: the most romantic sky right now is over ${(CITIES.find(c=>['clear','partly'].includes(cat(c.code))&&c.t>15&&c.t<26)||warm[3]).name}. Smooch responsibly.`;
+  else if(h.k=='party')watch=`Party forecast: if you're celebrating in ${cold[0].name}, wear seventeen layers. ${deg(cold[0])} out there.`;
+  else watch=`Family forecast: plan the picnic for ${(CITIES.find(c=>['clear','partly'].includes(cat(c.code))&&c.t>18&&c.t<28)||warm[4]).name} and the board games for ${cold[0].name}.`;
+  const g={type:'holiday',h,watch};
+  return[{who:'B',text:`Holiday Desk! ${count}`,gfx:g},{who:'A',text:watch,gfx:g},{who:'B',text:pick(["I'm emotional. I'm a puppet and I'm emotional.","Mark your calendars! Then mark them again, in pen.","The countdown is on and I am not prepared."]),gfx:g}];
+}
+function segTravel(){
+  const score=c=>{const k=cat(c.code);let s=-Math.abs(c.t-24);if(k=='clear'||k=='partly')s+=6;if(k=='rain'||k=='fog')s-=6;if(k=='storm'||k=='snow')s-=10;return s};
+  const r=[...CITIES].sort((a,b)=>score(b)-score(a)),go=r[0],no=r[r.length-1],g={type:'travel',go,no};
+  return[
+    {who:'A',text:pick(["It's the Travel Desk! Where should you go right now, and where should you absolutely not?","Travel Desk time! Grab your passport, and maybe a snack."]),gfx:g},
+    {who:'B',text:`Pack your bags for ${go.name}! It's ${deg(go)} with ${desc(go)}. ${pick(["Perfect. Suspiciously perfect.","Book it. Book it right now.","Tell your boss you have a cold. A sunny one."])}`,gfx:g,city:go},
+    {who:'A',text:`And do not, under any circumstances, go to ${no.name}. ${deg(no)}, with ${desc(no)}. ${pick(["Stay home. Make soup.","Not today. Maybe not this year.","Even the pigeons left."])}`,gfx:g,city:no}
+  ];
+}
+const HOTTAKES=[
+  ["Rain is cozy.",[['A',"Rain is just the sky being rude. Rain is cozy? Rain is soggy socks!"],['B',"Blanket, tea, rain on the window. Case closed."],['A',"Fine. Rain is cozy. Indoors. Only indoors."]]],
+  ["Snow is magical.",[['A',"Snow is cold sky dandruff, Sunny."],['B',"Magical, Barry! Snowmen! Snow angels!"],['A',"Snow angels are just lying on the ground on purpose."]]],
+  ["Summer is the best season.",[['A',"Summer is a three-month sweat montage."],['B',"Ice cream! Beaches! Long days!"],['A',"I'm a puppet. I'm made of felt. Summer is my nemesis."]]],
+  ["Fog is mysterious.",[['A',"Fog is a cloud that gave up."],['B',"It's moody! It's cinematic!"],['A',"It's a cloud lying down on the job, Sunny."]]],
+  ["Thunderstorms are thrilling.",[['A',"Thunder is the sky dropping furniture."],['B',"The flashes! The drama! The rumbles!"],['A',"And everyone stays inside. That part I support."]]],
+  ["Wind is underrated.",[['A',"Wind ruins every hairstyle I've ever loved."],['B',"Wind powers turbines, dries laundry, flies kites!"],['A',"It also stole my toupee in 2019. Allegedly."]]]
+];
+let hti=Math.floor(Math.random()*HOTTAKES.length);
+function segHotTake(){
+  const [take,lines]=HOTTAKES[hti++%HOTTAKES.length],g={type:'hottake',take};
+  return[{who:'B',text:`It's time for Hot Takes! Today's take: ${take}`,gfx:g},...lines.map(([who,text])=>({who,text,gfx:g})),{who:'B',text:"Vote in the comments! We can't read them. But vote!",gfx:g}];
+}
+const SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+const SCOPE={clear:["sunny and bold. Today you shine. Wear sunscreen on your ego.","clear skies ahead. Say yes to the thing. Not that thing. The other thing."],partly:["partly cloudy. You'll have doubts by lunch and confidence by dinner.","some sun, some clouds. Keep a light jacket and a backup plan."],cloud:["overcast. Lay low, eat carbs, avoid big decisions.","gray and thoughtful. Great day to finally answer those texts."],fog:["foggy. Nobody can see what you're up to, so make it good.","murky. Trust your gut, not your GPS."],rain:["rainy. Something will splash you, emotionally or literally.","showers. Cleanse your life. And your gutters."],snow:["snowy. Slow down, cozy up, and do not lick anything metal.","flurries of chaos. Embrace the drift."],storm:["stormy. Big energy. Stay indoors and unplug your drama.","thunder in your soul. Channel it into cleaning the fridge."]};
+function segScope(){
+  const signs=[...SIGNS].sort(()=>Math.random()-.5).slice(0,3),g={type:'scope',signs:[]};
+  const lines=[{who:'A',text:"It's time for your Weatherscopes! The stars are in the sky, and so is the weather.",gfx:g}];
+  signs.forEach((sg,i)=>{const c=pick(CITIES),txt=`${sg}! Your weather twin today is ${c.name}: ${pick(SCOPE[cat(c.code)]||SCOPE.partly)}`;g.signs.push([sg,c.name]);lines.push({who:i%2?'A':'B',text:txt,gfx:g,city:c})});
+  lines.push({who:'B',text:"Weatherscopes are for entertainment only. The weather part is real, though.",gfx:g});
+  return lines;
+}
+function severe(){
+  return CITIES.filter(c=>c.code>=95||c.code==82||c.code==75||c.code==86||c.t>=45||c.t<=-40).sort((a,b)=>(b.code>=95)-(a.code>=95));
+}
+let lastBreak=0;
+function segBreaking(c){
+  lastBreak=Date.now();const g={type:'breaking',city:c};
+  const what=c.code>=95?'thunderstorms':c.code==82?'violent downpours':cat(c.code)=='snow'?'heavy snow':c.t>=45?'extreme heat':'extreme cold';
+  const safety=c.code>=95?"If you're there: when thunder roars, go indoors.":cat(c.code)=='snow'?"If you're there: stay off the roads if you can.":c.t>=45?"If you're there: stay in the shade, drink water and check on your neighbors.":c.code==82?"If you're there: never drive through flooded roads.":"If you're there: cover your skin and keep trips outside short.";
+  return[
+    {who:'A',text:`This just in! Breaking weather! ${pick(["Everybody stay calm!","I am extremely calm!","Sunny, hold my coffee!"])}`,breaking:g,city:c,shot:'a'},
+    {who:'B',text:`We're tracking ${what} in ${c.name}, ${c.country}. Right now it's ${deg(c)}.`,breaking:g,city:c,shot:'globe'},
+    {who:'B',text:safety,breaking:g,city:c,shot:'b'},
+    {who:'A',text:pick(["We'll keep an eye on it. Both eyes. All four of our eyes.","Stay safe out there. We mean it. Puppets care."]),breaking:g,city:c,shot:'two'}
+  ];
+}
+
 const lines=t=>t.map(([who,text])=>({who,text:text.replace('{utc}',$('utc').textContent),shot:'wide'}));
-const RUN=['open','city','city','radar','city','fact','city','chart','banter','city','rank','city','radar','city','fact','round','city','chart','banter'];
+const RUN=['open','city','city','radar','city','history','city','chart','banter','city','travel','city','rank','hottake','city','radar','city','fact','holiday','city','scope','round','city','chart','banter','city','history','travel','city','hottake'];
 let ri=0,bi=Math.floor(Math.random()*BANTER.length);
 function nextSeg(){
+  const sv=severe();if(sv.length&&Date.now()-lastBreak>20*60*1000)return segBreaking(sv[0]);
   const k=RUN[ri++%RUN.length];
   if(k=='open')return lines(pick(OPEN));
   if(k=='banter')return lines(BANTER[bi++%BANTER.length]).map((l,i)=>({...l,shot:i?(l.who=='A'?'a':'b'):'two'}));
@@ -737,6 +875,11 @@ function nextSeg(){
   if(k=='rank')return segRank();
   if(k=='fact')return segFact();
   if(k=='round')return segRound();
+  if(k=='history')return segHistory();
+  if(k=='holiday')return segHoliday();
+  if(k=='travel')return segTravel();
+  if(k=='hottake')return segHotTake();
+  if(k=='scope')return segScope();
   return segCity();
 }
 
@@ -786,14 +929,34 @@ function showFact(f){
   $('fact').querySelector('.tx').textContent=f[1];
 }
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const GT={radar:'DOPPLER 9000',chart:'FORECAST-O-MATIC',rank:'THE BIG BOARD',fact:'WEATHER FACT'};
+/* synthesized stingers: no audio files needed */
+function sting(kind){
+  const ctx=K.ctx;if(!ctx||!sound)return;const t=ctx.currentTime,out=ctx.createGain();out.gain.value=.18;out.connect(ctx.destination);
+  const tone=(f,st,d,type='triangle',v=1)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t+st);g.gain.linearRampToValueAtTime(v,t+st+.02);g.gain.exponentialRampToValueAtTime(.001,t+st+d);o.connect(g);g.connect(out);o.start(t+st);o.stop(t+st+d+.05)};
+  if(kind=='alarm'){for(let i=0;i<4;i++){tone(880,i*.3,.14,'square',.5);tone(660,i*.3+.15,.14,'square',.5)}return}
+  if(kind=='whoosh'){const n=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*.7,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);n.buffer=b;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(4000,t+.6);n.connect(f);f.connect(out);n.start(t);return}
+  const notes=kind=='jingle2'?[659,784,988,1319]:[523,659,784,1047];notes.forEach((f,i)=>tone(f,i*.11,.5));tone(notes[3]/2,.44,.9,'sine',.6);
+}
+const GT={radar:'DOPPLER 9000',chart:'FORECAST-O-MATIC',rank:'THE BIG BOARD',fact:'WEATHER FACT',history:'WEATHER HISTORY VAULT',holiday:'HOLIDAY DESK',travel:'TRAVEL DESK',hottake:'HOT TAKES',scope:'WEATHERSCOPES'};
+function showCardG(big,small,lab,tx){$('gcard').innerHTML=`<div class="fc"><div class="big"></div><div><div class="lab"></div><div class="tx"></div></div></div>`;const q=s=>$('gcard').querySelector(s);q('.big').textContent=big;if(small){const e=document.createElement('small');e.textContent=small;q('.big').append(e)}q('.lab').textContent=lab;q('.tx').textContent=tx}
+function showTravel(g){$('travel').innerHTML=`<div class="tv"><div class="col go"><h3>PACK YOUR BAGS</h3><div class="city"></div><div class="wx">${icon(g.go.code,g.go.day,110)}<span></span></div></div><div class="col no"><h3>DO NOT GO</h3><div class="city"></div><div class="wx">${icon(g.no.code,g.no.day,110)}<span></span></div></div></div>`;
+  const c=$('travel').querySelectorAll('.city'),w=$('travel').querySelectorAll('.wx span');c[0].textContent=g.go.name;c[1].textContent=g.no.name;w[0].textContent=`${U(g.go.t)}${UL()} · ${WMO[g.go.code]}`;w[1].textContent=`${U(g.no.t)}${UL()} · ${WMO[g.no.code]}`}
+let bkOn=false;
+function showBreaking(g){if(!bkOn){bkOn=true;sting('alarm')}$('bktx').textContent=`${g.city.name.toUpperCase()} · ${WMO[g.city.code]||''} · ${U(g.city.t)}${UL()}`;$('breaking').classList.add('on')}
+function hideBreaking(){if(!bkOn)return;bkOn=false;$('breaking').classList.remove('on')}
 let gfxKey=null;
 function showGfx(g){
-  const key=g.type+(g.city?g.city.name:'')+(g.fact?g.fact[0]:'');
+  const key=g.type+(g.city?g.city.name:'')+(g.fact?g.fact[0]:'')+(g.take||'')+(g.signs?g.signs.length:'');
   if(key===gfxKey)return;gfxKey=key;
-  document.querySelectorAll('.gp').forEach(p=>p.classList.toggle('on',p.id==g.type));
+  const panel=['history','holiday','hottake','scope'].includes(g.type)?'gcard':g.type;sting(g.type=='radar'?'whoosh':g.type=='hottake'||g.type=='scope'?'jingle2':'jingle');
+  document.querySelectorAll('.gp').forEach(p=>p.classList.toggle('on',p.id==panel));
   $('gtitle').textContent=GT[g.type];$('gfx').classList.add('on');$('card').style.visibility='hidden';
-  if(g.type=='radar')showRadar(g.city);else if(g.type=='chart')showChart(g.city);else if(g.type=='rank')showRank();else showFact(g.fact);
+  if(g.type=='radar')showRadar(g.city);else if(g.type=='chart')showChart(g.city);else if(g.type=='rank')showRank();
+  else if(g.type=='history')showCardG(String(g.h[2]),MONTHS[g.h[0]-1]+' '+g.h[1],g.h[3].toUpperCase(),g.h[4]);
+  else if(g.type=='holiday')showCardG(String(g.h.days),g.h.days==1?'DAY TO GO':'DAYS TO GO',g.h.n.replace(/^the /,'').toUpperCase(),g.watch);
+  else if(g.type=='hottake')showCardG('HOT','TAKE','TODAY\'S HOT TAKE',g.take);
+  else if(g.type=='scope')showCardG('★','WEATHERSCOPES','TODAY\'S SIGNS',g.signs.map(([a,b])=>a+': weather twin '+b).join('\n'));
+  else if(g.type=='travel')showTravel(g);else showFact(g.fact);
 }
 function hideGfx(){if(!gfxKey)return;gfxKey=null;$('gfx').classList.remove('on');$('card').style.visibility='';clearInterval(rtimer)}
 
@@ -873,6 +1036,7 @@ async function show(){
       const a=l.who=='A'?A:B,o=l.who=='A'?B:A;
       a.talk=true;o.talk=false;if(l.gest)a.gest=2.2;
       if(l.gfx)showGfx(l.gfx);else hideGfx();
+      if(l.breaking)showBreaking(l.breaking);else hideBreaking();
       if(l.city)showCard(l.city);cut(l.shot||'wide');
       document.documentElement.style.setProperty('--a',a.color);
       l.text=rename(l.text);$('who').textContent=a.name;$('cap').textContent=l.text;$('lt').classList.remove('off');

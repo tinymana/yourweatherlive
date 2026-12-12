@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:title" content="yourweather.live">
-<meta property="og:description" content="World weather, live 24/7, with puppet anchors Gus and June.">
+<meta property="og:description" content="World weather, live 24/7, with puppet anchors Gus Grey and June Sunny.">
 <meta property="og:image" content="https://www.yourweather.live/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -95,7 +95,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
     <div class="btns" id="saved"></div>
   </div>
   <div class="take">
-    <div class="who"><img class="av" id="av" src="assets/set/gus.jpg" alt="" width="46" height="46"><div><span id="anc">Gus</span><div style="font:600 15px/1.2 Barlow;opacity:.85">yourweather.live anchor</div></div></div>
+    <div class="who"><img class="av" id="av" src="assets/set/gus.jpg" alt="" width="46" height="46"><div><span id="anc">Gus Grey</span><div style="font:600 15px/1.2 Barlow;opacity:.85">yourweather.live anchor</div></div></div>
     <p id="quip"></p>
     <div class="btns"><button class="pill" id="locBtn">Use my location</button><button class="pill" id="saveBtn">Save city</button></div>
   </div>
@@ -164,7 +164,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
   </div>
   <div>
     <h2 style="font-size:44px">yourweather.live, on air 24/7</h2>
-    <p>Gus and June cover the whole planet around the clock, one city at a time. Real forecasts, questionable jokes, zero chill.</p>
+    <p>Gus Grey and June Sunny cover the whole planet around the clock: forecasts, live radar, weather history, holiday countdowns, travel tips, hot takes and breaking weather. Real forecasts, questionable jokes, zero chill.</p>
     <a class="hbtn watch" id="ytlink" href="https://www.youtube.com/@muppetweather/live" style="display:inline-flex;height:48px;font-size:20px"><i></i>Watch on YouTube</a>
     <p class="note" style="color:#ffffffb0;margin-top:12px">Streaming on YouTube at @muppetweather.</p>
   </div>
@@ -177,6 +177,27 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
 .wc b{display:block;font:800 22px/1 "Barlow Condensed"}
 .wc span{font-size:14px;color:var(--mute)}
 </style>
+
+<style>
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:40px}
+@media(max-width:860px){.team{grid-template-columns:minmax(0,1fr)}}
+.tm{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.tm img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#0b4f7a}
+.tm>div{padding:18px 20px 22px}
+.tm h3{font-size:34px}
+.tm .role{color:var(--coral);font:700 18px/1.2 "Barlow Condensed";margin:4px 0 10px}
+.tm p{margin:0;color:var(--mute)}
+.dop{display:grid;place-items:center;aspect-ratio:1;background:radial-gradient(circle,#0e6aa5,#041c2e);position:relative;overflow:hidden}
+.dop i{position:absolute;inset:12%;border-radius:50%;border:3px solid #36c5f055;box-shadow:0 0 0 40px #36c5f010,0 0 0 80px #36c5f00a}
+.dop b{position:absolute;inset:12%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 300deg,#36f08a88 360deg);animation:sp 4s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<section style="margin-bottom:24px"><h2>Meet the team</h2>
+<div class="team">
+  <article class="tm"><img src="assets/set/gus-portrait.jpg" alt="Gus Grey, a puppet anchor in a navy suit" width="520" height="520" loading="lazy"><div><h3>Gus Grey</h3><div class="role">Chief Meteorologist</div><p>Thirty years of forecasting experience, most of it in his heart. Believes an umbrella is a personality. Has never technically been outside.</p></div></article>
+  <article class="tm"><img src="assets/set/june-portrait.jpg" alt="June Sunny, a puppet anchor with red curly hair and glasses" width="520" height="520" loading="lazy"><div><h3>June Sunny</h3><div class="role">Co-Anchor &amp; Severe Weather Enthusiast</div><p>Lives for dramatic radar loops, spicy hot takes and partly cloudy skies. Will remind you to drink water. Twice.</p></div></article>
+  <article class="tm"><div class="dop" aria-hidden="true"><i></i><b></b></div><div><h3>The Doppler 9000</h3><div class="role">Radar &amp; Emotional Support Machine</div><p>Cost more than the building. Makes a weird noise. Shows real, live radar from around the world anyway.</p></div></article>
+</div></section>
 <section style="margin-bottom:40px"><h2>Right now around the world</h2><div class="world" id="world"></div></section>
 </main>
 
@@ -287,7 +308,7 @@ function days(){
 }
 function take(){
   const c=data.current,b=Math.random()<.5;
-  $('anc').textContent=b?'Gus':'June';$('av').src=b?'assets/set/gus.jpg':'assets/set/june.jpg';
+  $('anc').textContent=b?'Gus Grey':'June Sunny';$('av').src=b?'assets/set/gus.jpg':'assets/set/june.jpg';
   $('quip').textContent='“'+quipFor(c.weather_code,c.temperature_2m)+'”';
 }
 
