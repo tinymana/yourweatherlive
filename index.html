@@ -97,7 +97,7 @@ header .wrap{display:flex;align-items:center;gap:14px;height:68px}
   <div class="take">
     <div class="who"><img class="av" id="av" src="assets/set/gus.jpg" alt="" width="46" height="46"><div><span id="anc">Gus Grey</span><div style="font:600 15px/1.2 Barlow;opacity:.85">yourweather.live anchor</div></div></div>
     <p id="quip"></p>
-    <div class="btns"><button class="pill" id="locBtn">Use my location</button><button class="pill" id="saveBtn">Save city</button></div>
+    <div class="btns"><button class="pill on" id="hearBtn">Hear it from Gus &amp; June</button><button class="pill" id="locBtn">Use my location</button><button class="pill" id="saveBtn">Save city</button></div>
   </div>
 </div></section>
 <div class="wrap"><p class="note" id="demo" style="display:none;margin:10px 0 0">Demo forecast shown in this preview. Live forecasts load when the site is hosted on the web.</p></div>
@@ -373,6 +373,25 @@ $('locBtn').addEventListener('click',()=>{if(!navigator.geolocation){$('locBtn')
   navigator.geolocation.getCurrentPosition(p=>go({name:'My location',lat:p.coords.latitude,lon:p.coords.longitude,country:'',cc:''}),()=>{$('locBtn').textContent='Location blocked'})});
 const setU=f=>{F=f;store.set('pc-unitF',F);render();drawWorld()};$('uF').addEventListener('click',()=>setU(true));$('uC').addEventListener('click',()=>setU(false));
 
+/* Gus & June read your forecast out loud (built-in voices) */
+function hear(){
+  if(!('speechSynthesis' in window)||!data){$('hearBtn').textContent='Voice not available here';return}
+  const synth=speechSynthesis;if(synth.speaking){synth.cancel();$('hearBtn').textContent='Hear it from Gus & June';return}
+  const c=data.current,d=data.daily,deg=v=>(v<0?'minus ':'')+Math.abs(T(v))+' degrees',where=place.name=='My location'?'your neighborhood':place.name;
+  const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang)),male=vs.find(v=>/(Daniel|Alex|Fred|David|Guy|Aaron|Arthur|Male)/i.test(v.name)),female=vs.find(v=>/(Samantha|Karen|Moira|Tessa|Zira|Aria|Jenny|Ava|Female)/i.test(v.name));
+  const lines=[
+    ['A',`Gus Grey here! Your forecast for ${where}.`],
+    ['B',`Right now it's ${deg(c.temperature_2m)}, with ${(WMO[c.weather_code]||'').toLowerCase()}. Feels like ${deg(c.apparent_temperature)}.`],
+    ['A',`Today's high is ${deg(d.temperature_2m_max[0])}, and tonight drops to ${deg(d.temperature_2m_min[0])}.${d.precipitation_probability_max[0]>=50?' Grab an umbrella!':''}`],
+    ['B',quipFor(c.weather_code,c.temperature_2m)+" I'm June Sunny, and that's yourweather.live!"]
+  ];
+  synth.cancel();$('hearBtn').textContent='Stop';
+  lines.forEach(([w,t],i)=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';const v=w=='A'?male:female;if(v)u.voice=v;u.pitch=w=='A'?.85:1.15;u.rate=w=='A'?1:1.05;
+    u.onstart=()=>{$('anc').textContent=w=='A'?'Gus Grey':'June Sunny';$('av').src=w=='A'?'assets/set/gus.jpg':'assets/set/june.jpg';$('quip').textContent='“'+t+'”'};
+    if(i==lines.length-1)u.onend=()=>{$('hearBtn').textContent='Hear it from Gus & June'};synth.speak(u)});
+}
+$('hearBtn').addEventListener('click',hear);
+if('speechSynthesis' in window)speechSynthesis.getVoices();
 /* go */
 async function go(p){
   place=p;store.set('pc-last',p);$('place').textContent=p.name;

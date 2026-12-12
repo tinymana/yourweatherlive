@@ -113,6 +113,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <div class="gp" id="fact"></div>
   <div class="gp" id="gcard"></div>
   <div class="gp" id="travel"></div>
+  <div class="gp" id="socal"></div>
 </div>
 <style>
 #breaking{position:absolute;left:0;right:0;top:0;z-index:5;pointer-events:none;display:none}
@@ -126,6 +127,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #gcard .big small{display:block;font:700 40px/1 "Barlow Condensed";color:#fff;margin-top:12px}
 #gcard .lab{font:800 34px/1 "Barlow Condensed";color:var(--sun);margin-bottom:16px}
 #gcard .tx{font:600 48px/1.25 Barlow,sans-serif;white-space:pre-line}
+#socal .sc{height:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;align-content:center;background:#041c2ecc;border-radius:24px;border:4px solid var(--sun);padding:30px 50px}
+#socal .r{display:grid;grid-template-columns:60px 130px minmax(0,1fr) 110px;align-items:center;gap:14px;font:700 40px/1 "Barlow Condensed"}
+#socal .z{font:700 22px/1 "Barlow Condensed";color:var(--sun);text-transform:uppercase}
+#socal .r b{text-align:right}
 #travel .tv{height:100%;display:grid;grid-template-columns:1fr 1fr;gap:40px}
 #travel .col{border-radius:24px;padding:36px 44px;display:flex;flex-direction:column;justify-content:center;gap:10px}
 #travel .go{background:linear-gradient(160deg,#1f9d55,#0b5d33);border:4px solid #8ff0b4}
@@ -163,10 +168,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
     <label>Gus voice <select id="vA"></select></label><label>pitch <input id="pA" type="range" min="0.8" max="1.2" step="0.01"></label><button id="tA">Test</button>
     <label>June voice <select id="vB"></select></label><label>pitch <input id="pB" type="range" min="0.8" max="1.2" step="0.01"></label><button id="tB">Test</button>
   </div>
+  <div><button id="locbtn" style="font:700 24px/1 'Barlow Condensed';border:0;border-radius:20px;padding:10px 18px;background:#ffffff26;color:#fff;cursor:pointer">Add my local forecast</button> <span id="locst" style="font:600 22px/1 'Barlow Condensed';opacity:.8"></span></div>
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 6</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 7</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -205,6 +211,24 @@ const U=c=>UF?toF(c):Math.round(c),UL=()=>UF?'°F':'°C';
 const windSay=c=>UF?`${Math.round(c.wind*.621)} miles an hour`:`${c.wind} kilometers an hour`;
 let demo=false;
 
+const SOCAL=[["Malibu","beach",34.03,-118.78],["Santa Barbara","beach",34.42,-119.70],["Long Beach","beach",33.77,-118.19],["San Diego","beach",32.72,-117.16],["Downtown LA","basin",34.05,-118.24],["Anaheim","basin",33.84,-117.91],["Riverside","inland",33.95,-117.40],["Palm Springs","desert",33.83,-116.55],["Big Bear Lake","mountains",34.24,-116.91]].map(([name,zone,lat,lon])=>({name,zone,lat,lon,country:'Southern California'}));
+let LOCAL=null;
+const fillCity=(c,d)=>{c.t=Math.round(d.current.temperature_2m);c.code=d.current.weather_code;c.wind=Math.round(d.current.wind_speed_10m);c.hum=d.current.relative_humidity_2m;c.day=d.current.is_day;c.off=d.utc_offset_seconds;
+  c.daily=d.daily.time.map((tm,k)=>({tm,code:d.daily.weather_code[k],hi:Math.round(d.daily.temperature_2m_max[k]),lo:Math.round(d.daily.temperature_2m_min[k]),pop:d.daily.precipitation_probability_max[k]||0}))};
+const OM=(lats,lons)=>`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
+async function loadSoCal(){
+  try{const r=await fetch(OM(SOCAL.map(c=>c.lat).join(','),SOCAL.map(c=>c.lon).join(',')));if(!r.ok)throw 0;const j=await r.json();(Array.isArray(j)?j:[j]).forEach((d,i)=>fillCity(SOCAL[i],d))}
+  catch(e){const base={beach:17,basin:20,inland:22,desert:24,mountains:6};SOCAL.forEach(c=>{const la=CITIES[0];c.t=base[c.zone]+Math.round(Math.random()*4-2);c.code=c.zone=='mountains'&&Math.random()<.4?71:[0,1,2,0][Math.floor(Math.random()*4)];c.wind=Math.round(5+Math.random()*20);c.hum=c.zone=='desert'?18:60;c.day=la.day;c.off=la.off;c.daily=la.daily.map(d=>({...d,hi:d.hi+(base[c.zone]-18),lo:d.lo+(base[c.zone]-18)}))})}
+}
+async function addLocal(){
+  if(!navigator.geolocation){$('locst').textContent='Location is not available on this device';return}
+  $('locst').textContent='Finding you…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=+pos.coords.latitude.toFixed(2),lon=+pos.coords.longitude.toFixed(2),c={name:'your area',country:'',lat,lon};
+    try{const g=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)).json();c.name=g.city||g.locality||g.principalSubdivision||'your area';c.country=g.principalSubdivision||g.countryName||''}catch(e){}
+    try{const d=await (await fetch(OM(lat,lon))).json();fillCity(c,d);LOCAL=c;$('locst').textContent=`Local forecast added for ${c.name}`}catch(e){$('locst').textContent='Could not load your local forecast'}
+  },()=>{$('locst').textContent='Location permission was declined'},{timeout:15000,maximumAge:600000});
+}
 async function loadWeather(){
   const q=k=>CITIES.map(c=>c[k]).join(',');
   const url=`https://api.open-meteo.com/v1/forecast?latitude=${q('lat')}&longitude=${q('lon')}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
@@ -216,6 +240,8 @@ async function loadWeather(){
       c.daily=d.daily.time.map((tm,k)=>({tm,code:d.daily.weather_code[k],hi:Math.round(d.daily.temperature_2m_max[k]),lo:Math.round(d.daily.temperature_2m_min[k]),pop:d.daily.precipitation_probability_max[k]||0}));});
     demo=false;
   }catch(e){fakeWeather();demo=true}
+  await loadSoCal();
+  if(LOCAL){try{fillCity(LOCAL,await (await fetch(OM(LOCAL.lat,LOCAL.lon))).json())}catch(e){}}
   $('demo').style.display=demo?'block':'none';
   ticker();
 }
@@ -547,6 +573,7 @@ mesh(new THREE.SphereGeometry(.09,16,12),new THREE.MeshBasicMaterial({color:'#ff
 const halo=mesh(new THREE.RingGeometry(.12,.17,32),new THREE.MeshBasicMaterial({color:'#ffd25a',side:THREE.DoubleSide}),0,0,0,pin);
 let gSpin=0,gTilt=0,gSpinT=0,gTiltT=0;
 function globeTo(c){
+  if(!c.v)c.v=ll(c.lat,c.lon,GR);
   pin.position.copy(c.v);pin.lookAt(c.v.clone().multiplyScalar(2));
   const al=Math.atan2(c.v.x,c.v.z);let t=-al;while(t-gSpin>Math.PI)t-=2*Math.PI;while(t-gSpin<-Math.PI)t+=2*Math.PI;gSpinT=t;
   gTiltT=Math.atan2(c.v.y,Math.hypot(c.v.x,c.v.z))*.85;
@@ -858,7 +885,25 @@ function segScope(){
 function severe(){
   return CITIES.filter(c=>c.code>=95||c.code==82||c.code==75||c.code==86||c.t>=45||c.t<=-40).sort((a,b)=>(b.code>=95)-(a.code>=95));
 }
-let lastBreak=0;
+function segSoCal(){
+  const by=z=>SOCAL.filter(c=>c.zone==z),beach=by('beach').sort((a,b)=>b.t-a.t),desert=by('desert')[0],mtn=by('mountains')[0],la=SOCAL.find(c=>c.name=='Downtown LA'),g={type:'socal'};
+  const spread=U(desert.t)-U(mtn.t);
+  return[
+    {who:'A',text:pick(["SoCal Desk! Our home turf. Beaches, deserts, mountains, and traffic, all in one forecast.","Let's check in on Southern California, where the weather is great and everyone wants you to know it."]),gfx:g,city:la},
+    {who:'B',text:`Beach report! ${beach[0].name} leads the coast at ${say(U(beach[0].t))} degrees, with ${desc(beach[0])}. ${beach[beach.length-1].name} is the coolest beach at ${say(U(beach[beach.length-1].t))}.`,gfx:g,city:beach[0]},
+    {who:'A',text:`Downtown LA: ${deg(la)}, with ${desc(la)}. ${pick(["Freeways moving at a brisk four miles an hour.","Perfect weather to sit in traffic and think about your choices.","Sunglasses on. Always. Even at night."])}`,gfx:g,city:la},
+    {who:'B',text:`And the showdown: Palm Springs at ${say(U(desert.t))}, Big Bear at ${say(U(mtn.t))}. That's a ${Math.abs(spread)} degree gap in about an hour's drive. ${pick(["Pick your fighter.","Pack shorts and a parka. Both.","Only in SoCal."])}`,gfx:g,city:mtn}
+  ];
+}
+function segLocal(){
+  const c=LOCAL,g={type:'local',city:c};
+  return[
+    {who:'B',text:`Shout-out to our viewer in ${c.name}! Here's your personal forecast. We see you. Not in a creepy way.`,city:c,shot:'globe',gfx:null},
+    {who:'A',text:`In ${c.name} right now: ${deg(c)}, with ${desc(c)}. ${quip(c)}`,city:c,shot:'a'},
+    {who:'B',text:outlook(c),city:c,shot:'b'}
+  ];
+}
+let lastBreak=0,segCount=0;
 function segBreaking(c){
   lastBreak=Date.now();const g={type:'breaking',city:c};
   const what=c.code>=95?'thunderstorms':c.code==82?'violent downpours':cat(c.code)=='snow'?'heavy snow':c.t>=45?'extreme heat':'extreme cold';
@@ -872,10 +917,11 @@ function segBreaking(c){
 }
 
 const lines=t=>t.map(([who,text])=>({who,text:text.replace('{utc}',$('utc').textContent),shot:'wide'}));
-const RUN=['open','city','city','radar','city','history','city','chart','banter','city','travel','city','rank','hottake','city','radar','city','fact','holiday','city','scope','round','city','chart','banter','city','history','travel','city','hottake'];
+const RUN=['open','city','city','radar','city','history','city','chart','banter','city','travel','city','socal','rank','hottake','city','radar','city','fact','holiday','city','scope','round','city','chart','banter','city','history','travel','city','socal','hottake'];
 let ri=0,bi=Math.floor(Math.random()*BANTER.length);
 function nextSeg(){
   const sv=severe();if(sv.length&&Date.now()-lastBreak>20*60*1000)return segBreaking(sv[0]);
+  if(LOCAL&&LOCAL.daily&&(segCount++%8)==3)return segLocal();
   const k=RUN[ri++%RUN.length];
   if(k=='open')return lines(pick(OPEN));
   if(k=='banter')return lines(BANTER[bi++%BANTER.length]).map((l,i)=>({...l,shot:i?(l.who=='A'?'a':'b'):'two'}));
@@ -889,6 +935,7 @@ function nextSeg(){
   if(k=='travel')return segTravel();
   if(k=='hottake')return segHotTake();
   if(k=='scope')return segScope();
+  if(k=='socal')return segSoCal();
   return segCity();
 }
 
@@ -946,7 +993,7 @@ function sting(kind){
   if(kind=='whoosh'){const n=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*.7,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);n.buffer=b;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(4000,t+.6);n.connect(f);f.connect(out);n.start(t);return}
   const notes=kind=='jingle2'?[659,784,988,1319]:[523,659,784,1047];notes.forEach((f,i)=>tone(f,i*.11,.5));tone(notes[3]/2,.44,.9,'sine',.6);
 }
-const GT={radar:'DOPPLER 9000',chart:'FORECAST-O-MATIC',rank:'THE BIG BOARD',fact:'WEATHER FACT',history:'WEATHER HISTORY VAULT',holiday:'HOLIDAY DESK',travel:'TRAVEL DESK',hottake:'HOT TAKES',scope:'WEATHERSCOPES'};
+const GT={socal:'SOCAL DESK',radar:'DOPPLER 9000',chart:'FORECAST-O-MATIC',rank:'THE BIG BOARD',fact:'WEATHER FACT',history:'WEATHER HISTORY VAULT',holiday:'HOLIDAY DESK',travel:'TRAVEL DESK',hottake:'HOT TAKES',scope:'WEATHERSCOPES'};
 function showCardG(big,small,lab,tx){$('gcard').innerHTML=`<div class="fc"><div class="big"></div><div><div class="lab"></div><div class="tx"></div></div></div>`;const q=s=>$('gcard').querySelector(s);q('.big').textContent=big;if(small){const e=document.createElement('small');e.textContent=small;q('.big').append(e)}q('.lab').textContent=lab;q('.tx').textContent=tx}
 function showTravel(g){$('travel').innerHTML=`<div class="tv"><div class="col go"><h3>PACK YOUR BAGS</h3><div class="city"></div><div class="wx">${icon(g.go.code,g.go.day,110)}<span></span></div></div><div class="col no"><h3>DO NOT GO</h3><div class="city"></div><div class="wx">${icon(g.no.code,g.no.day,110)}<span></span></div></div></div>`;
   const c=$('travel').querySelectorAll('.city'),w=$('travel').querySelectorAll('.wx span');c[0].textContent=g.go.name;c[1].textContent=g.no.name;w[0].textContent=`${U(g.go.t)}${UL()} · ${WMO[g.go.code]}`;w[1].textContent=`${U(g.no.t)}${UL()} · ${WMO[g.no.code]}`}
@@ -965,6 +1012,7 @@ function showGfx(g){
   else if(g.type=='holiday')showCardG(String(g.h.days),g.h.days==1?'DAY TO GO':'DAYS TO GO',g.h.n.replace(/^the /,'').toUpperCase(),g.watch);
   else if(g.type=='hottake')showCardG('HOT','TAKE','TODAY\'S HOT TAKE',g.take);
   else if(g.type=='scope')showCardG('★','WEATHERSCOPES','TODAY\'S SIGNS',g.signs.map(([a,b])=>a+': weather twin '+b).join('\n'));
+  else if(g.type=='socal'){$('socal').innerHTML='<div class="sc">'+SOCAL.map(c=>`<div class="r">${icon(c.code,c.day,56)}<span class="z">${c.zone}</span><span>${esc(c.name)}</span><b>${U(c.t)}°</b></div>`).join('')+'</div>'}
   else if(g.type=='travel')showTravel(g);else showFact(g.fact);
 }
 function hideGfx(){if(!gfxKey)return;gfxKey=null;$('gfx').classList.remove('on');$('card').style.visibility='';clearInterval(rtimer)}
@@ -1046,7 +1094,7 @@ function speakBasic(l){
 }
 let ENGINE='none';
 function showDiag(){
-  const d=document.createElement('div');d.id='diag';d.style.cssText='position:absolute;right:56px;bottom:140px;z-index:6;background:#000c;color:#fff;font:600 22px/1.3 Barlow,sans-serif;padding:10px 14px;border-radius:8px;max-width:760px';$('stage').append(d);
+  const d=document.createElement('div');d.id='diag';d.style.cssText='position:absolute;right:56px;top:160px;z-index:6;background:#000c;color:#fff;font:600 22px/1.3 Barlow,sans-serif;padding:10px 14px;border-radius:8px;max-width:760px';$('stage').append(d);
   const t0=Date.now();const iv=setInterval(()=>{const c=K.ctx;d.textContent=`Sound check · audio ${c?c.state:'none'} · voice ${ENGINE} · device voices ${voices.length} · speaking ${tts?speechSynthesis.speaking:'n/a'} · sound ${sound?'on':'off'}`;if(Date.now()-t0>90000){clearInterval(iv);d.remove()}},500);
 }
 async function speak(l){if(K.ready&&sound){ENGINE='neural';if(await speakKokoro(l))return}await speakBasic(l)}
@@ -1094,6 +1142,7 @@ for(const w of['A','B']){
   $('t'+w).addEventListener('click',async()=>{unlockAudio();if(!K.ready){vs('Voices are still loading…');return}
     const line={who:w,text:w=='A'?"I'm Gus Grey, and this is the weather. Brace yourselves!":"I'm June Sunny! The sky is doing something, and I have feelings about it."};await speakKokoro(line)});
 }
+$('locbtn').addEventListener('click',addLocal);
 boot();loadKokoro();
 })();
 </script>
