@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partly Cloudy live</title>
+<meta name="claude:search" content="A 24/7 AI-run weather channel broadcast page: a 3D news studio where two animated comedic anchors read live global forecasts with spoken voices, captions, a spinning globe, a forecast card and a scrolling ticker. Built at 1920x1080 for streaming to YouTube Live through OBS. Similar to a cable weather channel, but with cartoon anchors and jokes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#0b4f7a;--deep:#062b45;--coral:#ff6b4a;--sun:#ffd25a;--ink:#fff;--a:#ff6b4a;--b:#36c5f0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,.3));transform-origin:center;overflow:hidden;background:var(--deep)}
+#gl{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+.cond{font-family:"Barlow Condensed",sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="gl" width="1920" height="1080"></canvas>
+
+<style>
+#bug{position:absolute;left:56px;top:44px;display:flex;align-items:center;gap:16px}
+#bug .name{font:800 46px/1 "Barlow Condensed";letter-spacing:.5px}
+#bug .sub{font:600 21px/1 "Barlow Condensed";opacity:.85;margin-top:4px}
+.live{background:#e3201b;font:800 22px/1 "Barlow Condensed";padding:7px 12px 6px;border-radius:4px;display:flex;gap:8px;align-items:center}
+.live i{width:11px;height:11px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+#clock{position:absolute;right:56px;top:44px;text-align:right;font:700 30px/1.1 "Barlow Condensed"}
+#clock small{display:block;font-size:20px;opacity:.8;font-weight:600}
+#demo{position:absolute;right:56px;top:112px;background:#000a;border:1px solid #fff6;font:600 17px/1 "Barlow Condensed";padding:6px 10px;border-radius:4px;display:none}
+</style>
+<div id="bug">
+  <svg width="74" height="74" viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="24" r="13" fill="#ffd25a"/><g stroke="#ffd25a" stroke-width="3.5" stroke-linecap="round"><path d="M24 3v5M24 40v5M3 24h5M7 9l4 4M41 9l-4 4M7 39l4-4"/></g><path d="M20 54h30a11 11 0 0 0 0-22 15 15 0 0 0-28-3 10 10 0 0 0-2 25z" fill="#fff"/></svg>
+  <div><div class="name">PARTLY CLOUDY</div><div class="sub">World weather, around the clock</div></div>
+  <div class="live"><i></i>LIVE</div>
+</div>
+<div id="clock"><span id="utc">--:--</span> UTC<small id="localt"></small></div>
+<div id="demo">Demo data — live weather loads outside the preview</div>
+
+<style>
+#card{position:absolute;right:56px;top:168px;width:500px;background:linear-gradient(160deg,#0e6aa5ee,#073a5fee);border-radius:18px;padding:26px 30px 22px;box-shadow:0 20px 60px #0008;border-top:6px solid var(--sun);transition:opacity .4s,transform .4s}
+#card.swap{opacity:0;transform:translateX(30px)}
+#cCity{font:800 54px/1 "Barlow Condensed";display:block}
+#cCountry{font:600 24px/1.2 "Barlow Condensed";opacity:.8}
+#cTime{font:600 20px/1.2 "Barlow Condensed";opacity:.75;margin-top:2px}
+.now{display:flex;align-items:center;gap:18px;margin:14px 0 4px}
+#cTemp{font:800 104px/.9 "Barlow Condensed"}
+#cF{font:600 28px/1 "Barlow Condensed";opacity:.85}
+#cDesc{font:700 30px/1.1 "Barlow Condensed";color:var(--sun)}
+.meta{display:flex;gap:26px;font:600 21px/1 "Barlow Condensed";opacity:.9;margin:14px 0 18px}
+.meta b{font-weight:800}
+#days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;border-top:1px solid #fff3;padding-top:14px;text-align:center}
+#days div{font:700 19px/1.15 "Barlow Condensed"}
+#days span{display:block;font-weight:600;opacity:.75}
+</style>
+<div id="card">
+  <span id="cCity">—</span><span id="cCountry"></span>
+  <div id="cTime"></div>
+  <div class="now"><div id="cIcon"></div><div><div id="cTemp"></div><div id="cF"></div></div></div>
+  <div id="cDesc"></div>
+  <div class="meta"><span>Wind <b id="cWind"></b></span><span>Humidity <b id="cHum"></b></span></div>
+  <div id="days"></div>
+</div>
+
+<style>
+#lt{position:absolute;left:56px;bottom:100px;width:1180px;transition:opacity .25s}
+#lt.off{opacity:0}
+#who{display:inline-block;font:800 28px/1 "Barlow Condensed";padding:9px 18px 8px;border-radius:6px 6px 0 0;background:var(--a)}
+#cap{background:#041c2ee8;border-left:8px solid var(--a);padding:16px 24px;font:600 34px/1.25 Barlow,sans-serif;min-height:72px}
+#tick{position:absolute;left:0;right:0;bottom:0;height:66px;background:var(--coral);display:flex;align-items:center;overflow:hidden}
+#tick .lab{flex:none;background:#fff;color:#c2361a;height:100%;display:flex;align-items:center;padding:0 22px;font:800 28px/1 "Barlow Condensed";z-index:1}
+#tick .run{white-space:nowrap;font:700 28px/1 "Barlow Condensed";animation:mq var(--d,120s) linear infinite;padding-left:30px}
+#tick .run b{font-weight:800}
+#tick .run em{font-style:normal;opacity:.6;margin:0 20px}
+@keyframes mq{to{transform:translateX(-50%)}}
+</style>
+<div id="lt" class="off"><div id="who">BARRY METRIC</div><div id="cap"></div></div>
+<div id="tick"><div class="lab">AROUND THE WORLD</div><div class="run" id="run"></div></div>
+
+<style>
+#start{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#0e6aa5,#031726);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;z-index:5}
+#start h1{font:800 120px/1 "Barlow Condensed";margin:0}
+#start p{font:500 30px/1.4 Barlow;margin:0;opacity:.85;max-width:1100px}
+#go{font:800 52px/1 "Barlow Condensed";background:var(--coral);color:#fff;border:0;border-radius:14px;padding:24px 70px;cursor:pointer}
+#go:focus-visible{outline:4px solid #fff;outline-offset:4px}
+#status{font:600 26px/1 "Barlow Condensed";opacity:.8}
+#mute{position:absolute;right:56px;bottom:84px;font:700 20px/1 "Barlow Condensed";background:#000a;color:#fff;border:1px solid #fff5;border-radius:6px;padding:10px 14px;cursor:pointer;opacity:.5}
+#mute:hover{opacity:1}
+</style>
+<div id="start">
+  <h1>PARTLY CLOUDY</h1>
+  <p>A 24/7 weather channel run entirely by AI anchors Barry Metric and Sunny Skye. Press Go Live to start the broadcast with sound.</p>
+  <button id="go">GO LIVE</button>
+  <div id="status">Loading world weather…</div>
+</div>
+<button id="mute">Sound on</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const fit=()=>document.documentElement.style.setProperty('--s',Math.min(innerWidth/1920,innerHeight/1080));
+addEventListener('resize',fit);fit();
+
+/* ---------- cities ---------- */
+const CITIES=[
+["Los Angeles","United States",34.05,-118.24],["New York","United States",40.71,-74.01],["Anchorage","United States",61.22,-149.9],["Honolulu","United States",21.31,-157.86],
+["Toronto","Canada",43.65,-79.38],["Mexico City","Mexico",19.43,-99.13],["Lima","Peru",-12.05,-77.04],["São Paulo","Brazil",-23.55,-46.63],
+["Buenos Aires","Argentina",-34.6,-58.38],["Ushuaia","Argentina",-54.8,-68.3],["Reykjavík","Iceland",64.15,-21.94],["London","United Kingdom",51.51,-0.13],
+["Paris","France",48.86,2.35],["Madrid","Spain",40.42,-3.7],["Rome","Italy",41.9,12.5],["Berlin","Germany",52.52,13.41],
+["Moscow","Russia",55.76,37.62],["Cairo","Egypt",30.04,31.24],["Lagos","Nigeria",6.52,3.38],["Nairobi","Kenya",-1.29,36.82],
+["Cape Town","South Africa",-33.92,18.42],["Dubai","United Arab Emirates",25.2,55.27],["Mumbai","India",19.08,72.88],["Bangkok","Thailand",13.76,100.5],
+["Singapore","Singapore",1.35,103.82],["Beijing","China",39.9,116.4],["Seoul","South Korea",37.57,126.98],["Tokyo","Japan",35.68,139.69],
+["Sydney","Australia",-33.87,151.21],["Auckland","New Zealand",-36.85,174.76],["Yakutsk","Russia",62.03,129.73]
+].map(([name,country,lat,lon])=>({name,country,lat,lon}));
+
+/* ---------- weather ---------- */
+const WMO={0:"Clear skies",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Rain showers",81:"Rain showers",82:"Violent downpours",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorms",96:"Storms with hail",99:"Storms with hail"};
+const cat=c=>c<=1?'clear':c==2?'partly':c==3?'cloud':c<=48?'fog':c<=67||(c>=80&&c<=82)?'rain':c<=86?'snow':'storm';
+const toF=c=>Math.round(c*9/5+32);
+let demo=false;
+
+async function loadWeather(){
+  const q=k=>CITIES.map(c=>c[k]).join(',');
+  const url=`https://api.open-meteo.com/v1/forecast?latitude=${q('lat')}&longitude=${q('lon')}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),9000);
+    const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw 0;
+    const j=await r.json();const arr=Array.isArray(j)?j:[j];
+    arr.forEach((d,i)=>{const c=CITIES[i];c.t=Math.round(d.current.temperature_2m);c.code=d.current.weather_code;c.wind=Math.round(d.current.wind_speed_10m);c.hum=d.current.relative_humidity_2m;c.day=d.current.is_day;c.off=d.utc_offset_seconds;
+      c.daily=d.daily.time.map((tm,k)=>({tm,code:d.daily.weather_code[k],hi:Math.round(d.daily.temperature_2m_max[k]),lo:Math.round(d.daily.temperature_2m_min[k]),pop:d.daily.precipitation_probability_max[k]||0}));});
+    demo=false;
+  }catch(e){fakeWeather();demo=true}
+  $('demo').style.display=demo?'block':'none';
+  ticker();
+}
+function fakeWeather(){
+  const codes=[0,0,1,1,2,2,3,3,45,61,63,80,71,95];const now=new Date();
+  CITIES.forEach(c=>{
+    const base=c.lat<0?31-(-c.lat)*0.42:27-c.lat*0.62;const r=()=>Math.random();
+    c.t=Math.round(base+(r()-.5)*8);c.code=codes[Math.floor(r()*codes.length)];if(c.t<0&&cat(c.code)=='rain')c.code=73;if(c.t>8&&cat(c.code)=='snow')c.code=61;
+    c.wind=Math.round(5+r()*40);c.hum=Math.round(35+r()*60);c.off=Math.round(c.lon/15)*3600;
+    const lh=(c.off/3600+now.getUTCHours()+24)%24;c.day=lh>6&&lh<18?1:0;
+    c.daily=[0,1,2,3,4].map(k=>{const d=new Date(now.getTime()+k*864e5);const hi=c.t+Math.round((r()-.3)*6);const cd=k?codes[Math.floor(r()*codes.length)]:c.code;
+      return{tm:d.toLocaleDateString('en-CA'),code:c.t<0&&cat(cd)=='rain'?73:cd,hi,lo:hi-Math.round(4+r()*8),pop:cat(cd)=='rain'||cat(cd)=='storm'?70:Math.round(r()*30)}});
+  });
+}
+
+/* ---------- icons ---------- */
+const CL='M18 50h30a11 11 0 0 0 0-22 15 15 0 0 0-28-3 10 10 0 0 0-2 25z';
+function icon(code,day=1,s=110){
+  const k=cat(code);let g='';
+  const sun=(x,y,r)=>day?`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd25a"/><g stroke="#ffd25a" stroke-width="3" stroke-linecap="round">${[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4,c=Math.cos(a),n=Math.sin(a);return`<path d="M${x+c*(r+4)} ${y+n*(r+4)}L${x+c*(r+9)} ${y+n*(r+9)}"/>`}).join('')}</g>`:`<path d="M${x+r*.3} ${y-r} a${r} ${r} 0 1 0 ${r*.9} ${r*1.5} ${r*.8} ${r*.8} 0 0 1-${r*.9}-${r*1.5}z" fill="#e8ecff"/>`;
+  if(k=='clear')g=sun(32,32,14);
+  else if(k=='partly')g=sun(24,22,11)+`<path d="${CL}" fill="#fff"/>`;
+  else if(k=='cloud')g=`<path d="${CL}" transform="translate(-2 -4)" fill="#cfd8e3"/>`;
+  else if(k=='fog')g=`<g stroke="#e4eaf0" stroke-width="4" stroke-linecap="round"><path d="M10 24h44M6 34h48M12 44h42M8 54h36"/></g>`;
+  else if(k=='rain')g=`<path d="${CL}" transform="translate(0 -10)" fill="#dfe7ef"/><g stroke="#62c3ff" stroke-width="3.5" stroke-linecap="round"><path d="M22 46l-3 8M33 46l-3 8M44 46l-3 8"/></g>`;
+  else if(k=='snow')g=`<path d="${CL}" transform="translate(0 -10)" fill="#fff"/><g fill="#fff"><circle cx="21" cy="50" r="3"/><circle cx="32" cy="55" r="3"/><circle cx="43" cy="50" r="3"/></g>`;
+  else g=`<path d="${CL}" transform="translate(0 -10)" fill="#8b97a8"/><path d="M33 40l-8 12h7l-4 10 12-15h-7l4-7z" fill="#ffd25a"/>`;
+  return`<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
+}
+
+/* ---------- graphics ---------- */
+const local=c=>{const d=new Date(Date.now()+c.off*1000);return d.getUTCHours().toString().padStart(2,'0')+':'+d.getUTCMinutes().toString().padStart(2,'0')};
+const dayName=(tm,i)=>i?new Date(tm+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'}).toUpperCase():'TODAY';
+let cardCity=null;
+function showCard(c){
+  if(!c||cardCity===c)return;cardCity=c;const el=$('card');el.classList.add('swap');
+  setTimeout(()=>{
+    $('cCity').textContent=c.name;$('cCountry').textContent=c.country;$('cTime').textContent='Local time '+local(c);
+    $('cIcon').innerHTML=icon(c.code,c.day,120);$('cTemp').textContent=c.t+'°C';$('cF').textContent=toF(c.t)+'°F';
+    $('cDesc').textContent=WMO[c.code]||'';$('cWind').textContent=`${c.wind} km/h · ${Math.round(c.wind*.621)} mph`;$('cHum').textContent=c.hum+'%';
+    $('days').innerHTML=c.daily.map((d,i)=>`<div><span>${dayName(d.tm,i)}</span>${icon(d.code,1,52)}<br>${d.hi}° / ${d.lo}°</div>`).join('');
+    el.classList.remove('swap');
+  },380);
+  globeTo(c);
+}
+function ticker(){
+  const s=CITIES.map(c=>`<b>${c.name.toUpperCase()}</b> ${c.t}°C / ${toF(c.t)}°F · ${WMO[c.code]}`).join('<em>●</em>');
+  const run=$('run');run.innerHTML=s+'<em>●</em>'+s+'<em>●</em>';
+  requestAnimationFrame(()=>run.style.setProperty('--d',(run.scrollWidth/2/110)+'s'));
+}
+setInterval(()=>{const d=new Date();$('utc').textContent=d.getUTCHours().toString().padStart(2,'0')+':'+d.getUTCMinutes().toString().padStart(2,'0');if(cardCity){$('localt').textContent=cardCity.name+' '+local(cardCity);$('cTime').textContent='Local time '+local(cardCity)}},1000);
+
+/* ---------- 3D studio ---------- */
+const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);renderer.setSize(1920,1080,false);renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#062b45');scene.fog=new THREE.Fog('#062b45',14,30);
+const cam=new THREE.PerspectiveCamera(34,1920/1080,.1,100);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:0},o));
+const mesh=(geo,mat,x=0,y=0,z=0,p=scene)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);p.add(m);return m};
+
+scene.add(new THREE.HemisphereLight('#bfe4ff','#1b2a3a',.75));
+const key=new THREE.DirectionalLight('#fff3e0',1.05);key.position.set(3,6,8);scene.add(key);
+const rimA=new THREE.PointLight('#ff6b4a',1.4,14);rimA.position.set(-5,4,-1);scene.add(rimA);
+const rimB=new THREE.PointLight('#36c5f0',1.4,14);rimB.position.set(5,4,-1);scene.add(rimB);
+
+// back wall: sky gradient with soft cloud bands
+(()=>{const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const x=cv.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#0a3a66');g.addColorStop(.55,'#1f78b4');g.addColorStop(.8,'#f59e6b');g.addColorStop(1,'#ff6b4a');x.fillStyle=g;x.fillRect(0,0,1024,512);
+  x.fillStyle='rgba(255,255,255,.16)';for(let i=0;i<14;i++){const cx=Math.random()*1024,cy=80+Math.random()*240,w=60+Math.random()*120;for(let k=0;k<5;k++){x.beginPath();x.ellipse(cx+k*w*.35,cy+Math.sin(k)*8,w*.4,w*.22,0,0,7);x.fill()}}
+  x.fillStyle='#062b45';let px=0;while(px<1024){const w=20+Math.random()*50,h=30+Math.random()*90;x.fillRect(px,512-h,w,h);px+=w+2}
+  x.fillStyle='rgba(255,220,140,.75)';for(let i=0;i<220;i++)x.fillRect(Math.random()*1024,420+Math.random()*90,3,4);
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;
+  mesh(new THREE.PlaneGeometry(26,13),new THREE.MeshBasicMaterial({map:t}),0,4.2,-5);
+  for(const s of[-1,1])mesh(new THREE.BoxGeometry(.25,9,.25),M('#0d3350',{metalness:.4,roughness:.3}),s*4.6,3.5,-4.6);
+})();
+// floor
+const floor=mesh(new THREE.CircleGeometry(16,48),M('#0a2236',{roughness:.25,metalness:.3}));floor.rotation.x=-Math.PI/2;
+const ring=mesh(new THREE.RingGeometry(3.4,3.55,64),new THREE.MeshBasicMaterial({color:'#36c5f0'}),-.6,.01,.4);ring.rotation.x=-Math.PI/2;
+// desk
+const desk=new THREE.Group();desk.position.set(-.6,0,.9);scene.add(desk);
+mesh(new THREE.BoxGeometry(4.6,.12,1.25),M('#f4f7fb',{roughness:.2}),0,1.06,0,desk);
+mesh(new THREE.BoxGeometry(4.3,1,1.05),M('#0c4a74',{roughness:.35,metalness:.2}),0,.5,0,desk);
+mesh(new THREE.BoxGeometry(4.32,.12,1.07),new THREE.MeshBasicMaterial({color:'#ff6b4a'}),0,.72,0,desk);
+mesh(new THREE.BoxGeometry(1.2,.6,.02),new THREE.MeshBasicMaterial({color:'#ffd25a'}),0,.38,.54,desk);
+// mugs
+mesh(new THREE.CylinderGeometry(.09,.08,.22,16),M('#ffd25a'),-1.85,1.23,.25,desk);
+mesh(new THREE.CylinderGeometry(.09,.08,.22,16),M('#36c5f0'),1.85,1.23,.25,desk);
+
+/* anchors */
+function anchor(o){
+  const g=new THREE.Group();g.position.set(o.x,0,0);scene.add(g);
+  const skin=M(o.skin,{roughness:.75}),hair=M(o.hair,{roughness:.8});
+  const torso=mesh(new THREE.CylinderGeometry(.5,.68,1.4,28),M(o.suit),0,1.15,0,g);
+  mesh(new THREE.CylinderGeometry(.2,.25,.42,4),M('#ffffff'),0,1.6,.38,g).rotation.set(.35,Math.PI/4,0);
+  mesh(new THREE.BoxGeometry(.11,.5,.06),M(o.tie),0,1.45,.52,g).rotation.x=.2;
+  mesh(new THREE.CylinderGeometry(.13,.15,.3,16),skin,0,1.92,0,g);
+  const head=new THREE.Group();head.position.set(0,1.98,0);g.add(head);
+  mesh(new THREE.SphereGeometry(.42,32,24),skin,0,.38,0,head).scale.set(1,1.08,1);
+  for(const s of[-1,1])mesh(new THREE.SphereGeometry(.08,12,10),skin,s*.41,.38,0,head);
+  mesh(new THREE.SphereGeometry(.065,12,10),M(o.nose,{roughness:.7}),0,.35,.43,head);
+  const eyes=[],brows=[];
+  for(const s of[-1,1]){
+    const e=new THREE.Group();e.position.set(s*.15,.46,.355);head.add(e);
+    mesh(new THREE.SphereGeometry(.075,16,12),M('#ffffff',{roughness:.3}),0,0,0,e);
+    mesh(new THREE.SphereGeometry(.038,12,10),M('#111'),0,0,.055,e);eyes.push(e);
+    const b=mesh(new THREE.BoxGeometry(.15,.035,.04),hair,s*.15,.59,.39,head);b.rotation.z=-s*.12;brows.push(b);
+  }
+  const mouth=mesh(new THREE.SphereGeometry(.1,20,12),M('#5a1820',{roughness:.5}),0,.2,.385,head);mouth.scale.set(1.4,.15,.5);
+  if(o.style=='barry'){
+    mesh(new THREE.SphereGeometry(.45,24,16,0,Math.PI*2,0,Math.PI/2),hair,0,.48,-.03,head).scale.set(1,.7,1);
+    mesh(new THREE.SphereGeometry(.22,20,14),hair,.06,.76,.2,head).scale.set(1.7,.75,1.05);
+    mesh(new THREE.BoxGeometry(.3,.07,.07),hair,0,.27,.405,head);
+    for(const s of[-1,1])mesh(new THREE.BoxGeometry(.06,.16,.08),hair,s*.4,.42,.06,head);
+  }else{
+    mesh(new THREE.SphereGeometry(.48,28,20),hair,0,.42,-.16,head);
+    mesh(new THREE.SphereGeometry(.3,20,14),hair,0,.72,.2,head).scale.set(1.45,.45,.95);
+    mesh(new THREE.CylinderGeometry(.36,.44,.85,24),hair,0,0,-.22,head);
+    for(const s of[-1,1])mesh(new THREE.SphereGeometry(.035,10,8),M('#ffd25a',{metalness:.7,roughness:.25}),s*.44,.27,.03,head);
+  }
+  const arms=[];
+  for(const s of[-1,1]){
+    const sh=new THREE.Group();sh.position.set(s*.6,1.72,0);sh.rotation.set(-.35,0,s*.12);g.add(sh);
+    mesh(new THREE.CylinderGeometry(.13,.12,.56,14),M(o.suit),0,-.28,0,sh);
+    const el=new THREE.Group();el.position.y=-.52;el.rotation.x=-1.07;sh.add(el);
+    mesh(new THREE.CylinderGeometry(.115,.1,.58,14),M(o.suit),0,-.29,0,el);
+    mesh(new THREE.SphereGeometry(.11,14,10),skin,0,-.62,0,el);
+    arms.push({sh,el,s});
+  }
+  return{g,head,eyes,brows,mouth,torso,arms,talk:false,pulse:0,blink:2+Math.random()*3,look:0,lookT:0,gest:0,ph:Math.random()*9,...o};
+}
+const A=anchor({x:-1.6,style:'barry',name:'BARRY METRIC',suit:'#2c3e63',tie:'#ff6b4a',skin:'#f0c29e',nose:'#e3a983',hair:'#5a3a22',color:'#ff6b4a'});
+const B=anchor({x:.4,style:'sunny',name:'SUNNY SKYE',suit:'#e9eef5',tie:'#36c5f0',skin:'#b57a52',nose:'#a3694a',hair:'#1f1410',color:'#36c5f0'});
+
+/* globe */
+const globeTilt=new THREE.Group();globeTilt.position.set(3.3,2.35,-1.2);scene.add(globeTilt);
+const globe=new THREE.Group();globeTilt.add(globe);
+const GR=1.35;
+(()=>{const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const x=cv.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1d7fc2');g.addColorStop(.5,'#0f5f99');g.addColorStop(1,'#1d7fc2');x.fillStyle=g;x.fillRect(0,0,1024,512);
+  x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=2;for(let i=1;i<12;i++){x.beginPath();x.moveTo(i*1024/12,0);x.lineTo(i*1024/12,512);x.stroke()}for(let i=1;i<6;i++){x.beginPath();x.moveTo(0,i*512/6);x.lineTo(1024,i*512/6);x.stroke()}
+  x.strokeStyle='rgba(255,210,90,.6)';x.lineWidth=3;x.beginPath();x.moveTo(0,256);x.lineTo(1024,256);x.stroke();
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;
+  mesh(new THREE.SphereGeometry(GR,48,32),M('#ffffff',{map:t,roughness:.35,metalness:.1}),0,0,0,globe);
+  mesh(new THREE.SphereGeometry(GR*1.06,32,24),new THREE.MeshBasicMaterial({color:'#36c5f0',transparent:true,opacity:.12,side:THREE.BackSide}),0,0,0,globeTilt);
+})();
+const ll=(lat,lon,r)=>{const u=(lon+180)/360,v=(90-lat)/180;return new THREE.Vector3(-r*Math.cos(u*2*Math.PI)*Math.sin(v*Math.PI),r*Math.cos(v*Math.PI),r*Math.sin(u*2*Math.PI)*Math.sin(v*Math.PI))};
+const dotGeo=new THREE.SphereGeometry(.035,10,8),dotMat=new THREE.MeshBasicMaterial({color:'#ffffff'});
+CITIES.forEach(c=>{c.v=ll(c.lat,c.lon,GR);const d=new THREE.Mesh(dotGeo,dotMat);d.position.copy(c.v);globe.add(d)});
+const pin=new THREE.Group();globe.add(pin);
+mesh(new THREE.SphereGeometry(.09,16,12),new THREE.MeshBasicMaterial({color:'#ff6b4a'}),0,0,0,pin);
+const halo=mesh(new THREE.RingGeometry(.12,.17,32),new THREE.MeshBasicMaterial({color:'#ffd25a',side:THREE.DoubleSide}),0,0,0,pin);
+let gSpin=0,gTilt=0,gSpinT=0,gTiltT=0;
+function globeTo(c){
+  pin.position.copy(c.v);pin.lookAt(c.v.clone().multiplyScalar(2));
+  const al=Math.atan2(c.v.x,c.v.z);let t=-al;while(t-gSpin>Math.PI)t-=2*Math.PI;while(t-gSpin<-Math.PI)t+=2*Math.PI;gSpinT=t;
+  gTiltT=Math.atan2(c.v.y,Math.hypot(c.v.x,c.v.z))*.85;
+}
+
+/* camera shots */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const SHOTS={
+  wide:{p:V(.2,2.7,9.6),l:V(.4,1.85,0)},
+  two:{p:V(-.6,2.45,6.4),l:V(-.6,2.05,0)},
+  a:{p:V(-1.2,2.4,4.3),l:V(-1.45,2.28,0)},
+  b:{p:V(.05,2.4,4.3),l:V(.2,2.28,0)},
+  globe:{p:V(3.0,2.5,4.6),l:V(4.15,2.3,-1.2)}
+};
+let shot=SHOTS.wide,shotT=0;
+const cut=k=>{shot=SHOTS[k]||SHOTS.wide;shotT=performance.now()};
+
+/* animation */
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+  for(const a of[A,B]){
+    const other=a===A?B:A;
+    a.lookT=a.talk?(a.gest>0?(a===A?.7:.45):Math.sin(t*.7+a.ph)*.12):other.talk?(a===A?.42:-.42):Math.sin(t*.3+a.ph)*.2;
+    a.look+=(a.lookT-a.look)*Math.min(1,dt*4);a.head.rotation.y=a.look;
+    a.head.rotation.x=a.talk?Math.sin(t*4.3+a.ph)*.04:Math.sin(t*.9+a.ph)*.02;
+    a.head.rotation.z=Math.sin(t*.8+a.ph)*.03;
+    a.pulse*=Math.pow(.02,dt);
+    const mo=a.talk?.18+.55*Math.abs(Math.sin(t*13+a.ph))*(.55+.45*Math.max(a.pulse,Math.abs(Math.sin(t*3.1)))):.13;
+    a.mouth.scale.y+=(mo-a.mouth.scale.y)*Math.min(1,dt*22);
+    a.blink-=dt;const bl=a.blink<0;if(a.blink<-.12)a.blink=2+Math.random()*4;
+    a.eyes.forEach(e=>e.scale.y=bl?.1:1);
+    a.brows.forEach(b=>b.position.y=.59+(a.talk?Math.max(0,Math.sin(t*2.2+a.ph))*.03:0));
+    a.torso.scale.y=1+Math.sin(t*1.6+a.ph)*.012;
+    const [L,R]=a.arms,hand=a===A?R:R;
+    a.gest=Math.max(0,a.gest-dt);
+    hand.sh.rotation.x+=((a.gest>0?-1.15:a.talk?-.45+Math.sin(t*2.6)*.08:-.35)-hand.sh.rotation.x)*Math.min(1,dt*5);
+    hand.el.rotation.x+=((a.gest>0?-.6:a.talk?-1.15+Math.sin(t*3.4+a.ph)*.18:-1.07)-hand.el.rotation.x)*Math.min(1,dt*5);
+    hand.sh.rotation.z+=((a.gest>0?.5:.12)-hand.sh.rotation.z)*Math.min(1,dt*5);
+  }
+  let d=gSpinT-gSpin;gSpin+=d*Math.min(1,dt*1.6);gTilt+=(gTiltT-gTilt)*Math.min(1,dt*1.6);
+  globe.rotation.y=gSpin;globeTilt.rotation.x=gTilt;
+  halo.scale.setScalar(1+.25*Math.sin(t*4));
+  const push=Math.min(1,(now-shotT)/9000)*.35;
+  const dir=shot.l.clone().sub(shot.p).normalize();
+  cam.position.copy(shot.p).addScaledVector(dir,push);cam.lookAt(shot.l);
+  renderer.render(scene,cam);
+  requestAnimationFrame(tick);
+}
+
+/* ---------- writers' room ---------- */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const say=n=>n<0?'minus '+(-n):''+n;
+const deg=c=>`${say(c.t)} degrees Celsius, or ${say(toF(c.t))} Fahrenheit`;
+const desc=c=>({clear:c.day?'clear skies':'clear skies overhead',partly:'partly cloudy skies',cloud:'overcast skies'})[cat(c.code)]||(WMO[c.code]||'').toLowerCase();
+const spokenTime=c=>{const d=new Date(Date.now()+c.off*1000),h=d.getUTCHours(),m=d.getUTCMinutes();const part=h<5?'at night':h<12?'in the morning':h<17?'in the afternoon':h<21?'in the evening':'at night';return`${h%12||12}${m?':'+String(m).padStart(2,'0'):" o'clock"} ${part}`};
+
+const Q={
+  scorch:["Sunscreen is not optional there. It's practically a personality.","That's the kind of heat where your car seat becomes a stovetop.","Drink water. Then drink more water. Then hug a fan."],
+  nice:["Honestly, that's just showing off.","Somebody in {c} is having a perfect day, and we are stuck in this studio.","Picnic weather. A picnic is a meeting, but with sandwiches."],
+  crisp:["Crisp. Sweater weather. The sweater is the real star of the day.","Sunny but cool. The weather version of a polite handshake.","Great day for a walk. Not a jog. Let's not get crazy."],
+  cold:["That's cold enough to make your phone battery quit out of spite.","Layers, people. Then layers on top of the layers.","Wear a hat. Your ears will thank you, quietly, because they're frozen."],
+  frozen:["{t} degrees? That's not weather, that's a freezer with a zip code.","At that temperature you don't go outside. You make a short visit to outside.","Cold enough that coffee has a deadline."],
+  rain:["Umbrella day. Not the cute little one. The big serious one.","The puddles are winning in {c}.","Perfect day to stay in and pretend you're being productive."],
+  snow:["Snow in {c}! Somebody is building a snowman and naming it after their boss.","Shovel's out, back's sore. Classic tradition.","Drive slow, leave early, and respect the snow."],
+  storm:["If you hear thunder, head indoors. Barry, that includes you.","Stay inside, stay safe, and maybe unplug the toaster.","Lightning is nature's way of saying go back inside."],
+  fog:["Foggy in {c}. Visibility is low, much like our budget.","Drive slow and use those low beams.","Mysterious. Very detective movie."],
+  cloud:["Overcast. The sky is basically buffering.","Gray skies. Very moody. Very indie film.","Not sunny, not rainy. The sky is on hold music."],
+  wind:["Winds at {w} kilometers an hour. Hold onto your hat. Barry, hold onto your hair.","Breezy! Bad day for umbrellas, great day for kites."]
+};
+function quip(c){
+  const k=cat(c.code);let b;
+  if(k=='storm')b='storm';else if(k=='snow')b='snow';else if(k=='rain')b='rain';else if(k=='fog')b='fog';
+  else if(c.wind>=38&&Math.random()<.6)b='wind';
+  else if(c.t<=-15)b='frozen';else if(c.t<5)b='cold';else if(c.t>=31)b='scorch';
+  else if(k=='cloud')b='cloud';else if(c.t>=20)b='nice';else b='crisp';
+  return pick(Q[b]).replace('{c}',c.name).replace('{t}',say(c.t)).replace('{w}',c.wind);
+}
+function outlook(c){
+  const d=c.daily,hi=Math.max(...d.map(x=>x.hi)),lo=Math.min(...d.map(x=>x.lo));
+  const trend=d[4].hi-d[0].hi;let s=`Over the next few days, highs up to ${say(hi)} and lows down to ${say(lo)}.`;
+  s+=trend>=4?' Things warm up as the week goes on.':trend<=-4?' A cooldown is on the way, so keep a jacket nearby.':' Pretty steady overall.';
+  const wet=d.slice(1).find(x=>x.pop>=60);if(wet){const n=new Date(wet.tm+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'});s+=cat(wet.code)=='snow'?` Watch for snow on ${n}.`:` Grab an umbrella on ${n}.`}
+  return s;
+}
+const OPEN=[
+  [['A',"Good morning, good afternoon and good evening, because somewhere on Earth it's all three."],['B',"You're watching Partly Cloudy, world weather around the clock. I'm Sunny Skye."],['A',"And I'm Barry Metric. Let's see what the sky is up to."]],
+  [['B',"Welcome back to Partly Cloudy, where the forecast never sleeps."],['A',"Neither do we. We physically can't."],['B',"Let's spin the globe."]],
+  [['A',"It's {utc} UTC, and this is Partly Cloudy, live from everywhere at once."],['B',"I'm Sunny Skye, he's Barry Metric, and the weather is happening right now."]]
+];
+const BANTER=[
+  [['A',"Sunny, do you ever think about how we're weather anchors who have never been outside?"],['B',"Barry, I think about it every ninety seconds."],['A',"Me too. Anyway, it's lovely out there, apparently."]],
+  [['B',"Quick reminder, Barry, the green screen is not a cape."],['A',"It could be a cape."],['B',"We don't have a green screen."]],
+  [['A',"I have been forecasting for thirty years."],['B',"Barry, this channel launched very recently."],['A',"Thirty years in my heart."]],
+  [['B',"Fun fact. A big puffy cumulus cloud can weigh as much as a hundred elephants."],['A',"Then who is holding it up?"],['B',"Physics, Barry. Physics is holding it up."]],
+  [['A',"Sunny, what's your favorite kind of weather?"],['B',"Partly cloudy. It's the name of the show."],['A',"Brand loyalty. I respect that."]],
+  [['B',"Barry, the producer says to stop saying precipitationally."],['A',"That's a real word."],['B',"It is not."],['A',"It is precipitationally real."]],
+  [['A',"If you just joined us, welcome. If you never left, are you okay? Drink some water."],['B',"Hydration. It's the forecast for your body."]],
+  [['A',"They say no two snowflakes are alike."],['B',"Who checked?"],['A',"Someone with a lot of free time and very cold hands."]],
+  [['B',"Barry, why do you always point at the globe?"],['A',"So people know it's round."],['B',"Groundbreaking reporting."]],
+  [['A',"Sunny, I've got a weather joke."],['B',"Is it the one about the fog?"],['A',"I can't see where it's going."],['B',"That's the one."]]
+];
+let order=[],oi=0;
+const nextCity=()=>{if(oi>=order.length){order=[...CITIES].sort(()=>Math.random()-.5);oi=0}return order[oi++]};
+let lead='A';
+const other=w=>w=='A'?'B':'A';
+function segCity(){
+  const c=nextCity(),L=lead,O=other(L);lead=O;
+  const intro=pick([`Let's head to ${c.name}, ${c.country}. It's ${deg(c)}, with ${desc(c)}.`,`Over in ${c.name}, it's ${spokenTime(c)}, ${deg(c)}, with ${desc(c)}.`,`Next stop, ${c.name}. Right now, ${deg(c)} with ${desc(c)}.`]);
+  const s=[{who:L,text:intro,city:c,shot:'globe',gest:1},{who:O,text:quip(c),city:c,shot:O=='A'?'a':'b'},{who:L,text:outlook(c),city:c,shot:'two'}];
+  if(Math.random()<.35)s.push({who:O,text:pick(["Got it.","Noted. Very noted.","Write that down, everybody.","The sky has spoken."]),city:c,shot:'wide'});
+  return s;
+}
+function segExtremes(){
+  const hot=CITIES.reduce((a,b)=>b.t>a.t?b:a),cold=CITIES.reduce((a,b)=>b.t<a.t?b:a),windy=CITIES.reduce((a,b)=>b.wind>a.wind?b:a);
+  const s=[{who:'B',text:"Time for the Hot Seat and the Deep Freeze.",shot:'two'},
+    {who:'A',text:`The hottest spot on our map right now is ${hot.name}, at ${deg(hot)}.`,city:hot,shot:'globe',gest:1},
+    {who:'B',text:quip(hot),city:hot,shot:'b'},
+    {who:'B',text:`And the coldest is ${cold.name}, ${cold.country}, at a frosty ${deg(cold)}.`,city:cold,shot:'globe',gest:1},
+    {who:'A',text:quip(cold),city:cold,shot:'a'}];
+  if(windy.wind>=35)s.push({who:'A',text:`Windiest city on the board: ${windy.name}, gusting around ${windy.wind} kilometers an hour.`,city:windy,shot:'globe'});
+  return s;
+}
+function segRound(){
+  const s=[{who:'A',text:"Time for the lightning round, a quick spin around the planet.",shot:'two'}];
+  for(let i=0;i<4;i++){const c=nextCity();s.push({who:i%2?'A':'B',text:`${c.name}: ${desc(c)}, ${say(c.t)} degrees.`,city:c,shot:'globe'})}
+  s.push({who:'B',text:"And that's the world. Well, a good chunk of it.",shot:'wide'});return s;
+}
+const lines=t=>t.map(([who,text])=>({who,text:text.replace('{utc}',$('utc').textContent),shot:'wide'}));
+const RUN=['open','city','city','city','banter','city','city','extremes','city','city','banter','round','city','city'];
+let ri=0,bi=Math.floor(Math.random()*BANTER.length);
+function nextSeg(){
+  const k=RUN[ri++%RUN.length];
+  if(k=='open')return lines(pick(OPEN));
+  if(k=='banter')return lines(BANTER[bi++%BANTER.length]).map((l,i)=>({...l,shot:i?(l.who=='A'?'a':'b'):'two'}));
+  if(k=='extremes')return segExtremes();
+  if(k=='round')return segRound();
+  return segCity();
+}
+
+/* ---------- voices ---------- */
+let sound=true,voices=[];
+const tts='speechSynthesis' in window;
+const loadV=()=>{voices=tts?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)):[]};
+if(tts){loadV();speechSynthesis.onvoiceschanged=loadV}
+const voiceFor=w=>{
+  const re=w=='A'?/(Daniel|Guy|David|Alex|Fred|Male|Arthur|Aaron|Christopher)/i:/(Samantha|Aria|Jenny|Zira|Female|Karen|Victoria|Google US English|Moira|Tessa)/i;
+  return voices.find(v=>re.test(v.name))||voices[w=='A'?0:Math.min(1,voices.length-1)];
+};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function speak(l){
+  const words=l.text.split(/\s+/).length,est=Math.max(1800,words*360);
+  if(!sound||!tts||!voices.length)return wait(est);
+  return new Promise(res=>{
+    let done=false;const fin=()=>{if(!done){done=true;clearTimeout(w);res()}};
+    const u=new SpeechSynthesisUtterance(l.text);const v=voiceFor(l.who);if(v)u.voice=v;
+    u.pitch=l.who=='A'?.82:1.12;u.rate=l.who=='A'?1:1.06;
+    u.onboundary=()=>{(l.who=='A'?A:B).pulse=1};u.onend=fin;u.onerror=fin;
+    const w=setTimeout(()=>{speechSynthesis.cancel();fin()},words*650+5000);
+    speechSynthesis.speak(u);
+  });
+}
+async function show(){
+  for(;;){
+    for(const l of nextSeg()){
+      const a=l.who=='A'?A:B,o=l.who=='A'?B:A;
+      a.talk=true;o.talk=false;if(l.gest)a.gest=2.2;
+      if(l.city)showCard(l.city);cut(l.shot);
+      document.documentElement.style.setProperty('--a',a.color);
+      $('who').textContent=a.name;$('cap').textContent=l.text;$('lt').classList.remove('off');
+      await speak(l);a.talk=false;
+      await wait(380);
+    }
+    $('lt').classList.add('off');await wait(900);
+  }
+}
+
+/* ---------- start ---------- */
+let started=false;
+async function boot(){
+  await loadWeather();showCard(CITIES[0]);
+  $('status').textContent=demo?'Showing demo data in this preview':'Live weather loaded for '+CITIES.length+' cities';
+  setInterval(()=>loadWeather(),15*60*1000);
+  requestAnimationFrame(tick);
+  if(location.hash=='#autostart')begin();
+}
+function begin(){if(started)return;started=true;$('start').style.display='none';
+  if(tts){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}show()}
+$('go').addEventListener('click',begin);
+$('mute').addEventListener('click',()=>{sound=!sound;$('mute').textContent=sound?'Sound on':'Sound off';if(!sound&&tts)speechSynthesis.cancel()});
+boot();
+})();
+</script>
+</body>
+</html>
