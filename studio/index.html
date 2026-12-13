@@ -173,7 +173,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 16</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 17</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -430,10 +430,15 @@ function driveModel(a,t,dt,blinking){
   const mx=MOUTH[a===A?'A':'B'];
   for(const m of md.morphs){
     m.o.morphTargetInfluences.fill(0);
-    set(m,m.open,open*mx.open);set(m,m.round,open*Math.max(0,w)*mx.round);
-    set(m,m.spread,a===B?open*(.55+.45*Math.max(0,-w))*mx.spread/.55*.55:open*Math.max(0,-w)*mx.spread);
-    set(m,m.cons,open*Math.max(0,w)*mx.cons);
-    set(m,m.closed,a.talk?(open<.05?.45:0):.35);set(m,m.blink,blinking?1:0);
+    const v=a.vis;
+    if(v){const sm=a.vs||(a.vs={r:0,s:0,f:0}),k=Math.min(1,dt*18);sm.r+=(v.r-sm.r)*k;sm.s+=(v.s-sm.s)*k;sm.f+=(v.f-sm.f)*k;
+      set(m,m.open,open*mx.open);set(m,m.round,open*sm.r*mx.round);
+      set(m,m.spread,Math.min(1,(open*sm.s+sm.f*.6)*mx.spread/.5*.5));set(m,m.cons,sm.f*Math.max(mx.cons,.35));
+      set(m,m.closed,open<.06?.5:0)}
+    else{set(m,m.open,open*mx.open);set(m,m.round,open*Math.max(0,w)*mx.round);
+      set(m,m.spread,a===B?open*(.55+.45*Math.max(0,-w))*mx.spread/.55*.55:open*Math.max(0,-w)*mx.spread);
+      set(m,m.cons,open*Math.max(0,w)*mx.cons);set(m,m.closed,open<.05?.4:a.talk?0:.35)}
+    set(m,m.blink,blinking?1:0);
     set(m,m.brow,a.talk?Math.max(0,Math.sin(t*1.7+a.ph))*.55:0);
   }
   if(md.jaw){const r=md.jaw.userData.r0;md.jaw.rotation.set(r.x+open*.45,r.y,r.z)}
@@ -610,9 +615,10 @@ function tick(now){
     a.head.rotation.x=a.talk?Math.sin(t*4.3+a.ph)*.04:Math.sin(t*.9+a.ph)*.02;
     a.head.rotation.z=Math.sin(t*.8+a.ph)*.03;
     a.pulse*=Math.pow(.02,dt);
-    const lv=K.who&&(K.who=='A')==(a===A)?level():-1;
-    const mo=lv>=0?.13+Math.min(.62,lv*5.5):a.talk?.18+.55*Math.abs(Math.sin(t*13+a.ph))*(.55+.45*Math.max(a.pulse,Math.abs(Math.sin(t*3.1)))):.13;
-    a.mouth.scale.y+=(mo-a.mouth.scale.y)*Math.min(1,dt*22);
+    const tr=trackAt(a),basic=a.talk&&K.basicWho==(a===A?'A':'B');
+    a.vis=tr;
+    const mo=tr?.13+.62*tr.o:basic?.18+.55*Math.abs(Math.sin(t*13+a.ph))*(.55+.45*Math.max(a.pulse,Math.abs(Math.sin(t*3.1)))):.13;
+    a.mouth.scale.y+=(mo-a.mouth.scale.y)*Math.min(1,dt*(mo>a.mouth.scale.y?30:16));
     a.blink-=dt;const bl=a.blink<0;if(a.blink<-.12)a.blink=2+Math.random()*4;
     a.eyes.forEach(e=>e.scale.y=bl?.1:1);
     a.brows.forEach(b=>b.position.y=.59+(a.talk?Math.max(0,Math.sin(t*2.2+a.ph))*.03:0));
@@ -1248,6 +1254,25 @@ function audioCtx(){
   if(K.ctx.state=='suspended')K.ctx.resume().catch(()=>{});
   return K.ctx;
 }
+/* lip sync: before a line plays, read its audio in 10 ms steps and work out a mouth track:
+   how open (loudness), round (oo/oh: energy sits low), wide (ee), teeth (s/sh/f: hissy, high-pitched), closed (pauses, m/b/p).
+   The track is played against the audio clock, so the mouth stays locked to what you hear. */
+const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+function mouthTrack(d,sr){
+  const hop=Math.round(sr*.01),win=hop*2,n=Math.max(1,Math.floor((d.length-win)/hop)),E=new Float32Array(n),L=new Float32Array(n),Z=new Float32Array(n);
+  const a=1-Math.exp(-2*Math.PI*700/sr),low=new Float32Array(d.length);let lp=0;for(let i=0;i<d.length;i++){lp+=a*(d[i]-lp);low[i]=lp}
+  for(let k=0;k<n;k++){let e=0,el=0,z=0;const o=k*hop;for(let i=o;i<o+win;i++){const x=d[i];e+=x*x;el+=low[i]*low[i];if(i>o&&(x>=0)!==(d[i-1]>=0))z++}
+    E[k]=Math.sqrt(e/win);L[k]=e>1e-9?el/e:0;Z[k]=z/win}
+  const srt=Array.from(E).sort((x,y)=>x-y),p95=srt[Math.floor(n*.95)]||1e-3,fl=p95*.12;
+  const O=new Float32Array(n),R=new Float32Array(n),S=new Float32Array(n),F=new Float32Array(n);
+  for(let k=0;k<n;k++){const fr=sstep(.12,.25,Z[k])*sstep(.45,.2,L[k]);
+    O[k]=Math.pow(Math.max(0,Math.min(1,(E[k]-fl)/(p95-fl))),.75)*(1-.6*fr);F[k]=fr*Math.min(1,E[k]/(fl*1.5));
+    R[k]=sstep(.89,.97,L[k])*(1-fr);S[k]=sstep(.78,.55,L[k])*(1-fr)}
+  return{n,O,R,S,F,hop:.01};
+}
+function trackAt(a){const T=K.track;if(!T||!K.ctx||T.who!==(a===A?'A':'B'))return null;
+  const lat=K.ctx.outputLatency||K.ctx.baseLatency||0,k=Math.floor((K.ctx.currentTime-lat-T.t0+.02)/T.m.hop/T.rate);
+  if(k<0||k>=T.m.n)return null;return{o:T.m.O[k],r:T.m.R[k],s:T.m.S[k],f:T.m.F[k]}}
 function level(){if(!K.an||!K.who)return 0;K.an.getFloatTimeDomainData(K.buf);let s=0;for(let i=0;i<K.buf.length;i+=4)s+=K.buf[i]*K.buf[i];return Math.sqrt(s/(K.buf.length/4))}
 function synthK(l){
   if(!K.ready||!l)return null;
@@ -1281,9 +1306,10 @@ async function speakKokoro(l){
   if(!a||!a.audio||!ctx||!sound)return false;
   const b=ctx.createBuffer(1,a.audio.length,a.sampling_rate);b.copyToChannel(a.audio,0);
   const src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=a.cb?1:VSET[l.who].pitch;src.connect(K.an);
-  K.who=l.who;
-  await new Promise(r=>{src.onended=r;src.start();setTimeout(r,b.duration/(a.cb?1:VSET[l.who].pitch)*1000+1500)});
-  K.who=null;return true;
+  K.who=l.who;const rate=src.playbackRate.value,t0=ctx.currentTime+.06;
+  K.track={who:l.who,t0,rate,m:mouthTrack(a.audio,a.sampling_rate)};
+  await new Promise(r=>{src.onended=r;src.start(t0);setTimeout(r,b.duration/(a.cb?1:VSET[l.who].pitch)*1000+1500)});
+  K.who=null;K.track=null;return true;
 }
 function speakBasic(l){
   const words=l.text.split(/\s+/).length,est=Math.max(1800,words*360);
@@ -1293,7 +1319,7 @@ function speakBasic(l){
     let done=false;const fin=()=>{if(!done){done=true;clearTimeout(w);res()}};
     const u=new SpeechSynthesisUtterance(untag(spoken(rename(l.text))));const v=voices.length?voiceFor(l.who):null;if(v)u.voice=v;u.lang='en-US';ENGINE='built-in'+(v?' ('+v.name+')':' (default)');
     u.pitch=l.who=='A'?.82:1.12;u.rate=l.who=='A'?1:1.06;
-    u.onboundary=()=>{(l.who=='A'?A:B).pulse=1};u.onend=fin;u.onerror=fin;
+    u.onboundary=()=>{(l.who=='A'?A:B).pulse=1};u.onstart=()=>{K.basicWho=l.who};u.onend=()=>{K.basicWho=null;fin()};u.onerror=()=>{K.basicWho=null;fin()};
     const w=setTimeout(()=>{speechSynthesis.cancel();fin()},words*650+5000);
     speechSynthesis.speak(u);
   });
@@ -1327,7 +1353,7 @@ async function show(){
   }
 }
 
-if(OPTS.has('debug'))window.__talk={CB,performCB,untag,warmCB,perform,K,showGfx,segScope,segCity,segRound,segRank,segLocal,segSoCal,outlook,quip,spoken,chunksOf,chunkSpeed,pauseAfter,gapAfter,nextSeg,VSET,rename};
+if(OPTS.has('debug'))window.__talk={mouthTrack,CB,performCB,untag,warmCB,perform,K,showGfx,segScope,segCity,segRound,segRank,segLocal,segSoCal,outlook,quip,spoken,chunksOf,chunkSpeed,pauseAfter,gapAfter,nextSeg,VSET,rename};
 /* ---------- start ---------- */
 let started=false;
 async function boot(){
