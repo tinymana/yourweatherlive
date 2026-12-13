@@ -173,7 +173,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 18</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 19</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -198,7 +198,26 @@ const CITIES=[
 ["Moscow","Russia",55.76,37.62],["Cairo","Egypt",30.04,31.24],["Lagos","Nigeria",6.52,3.38],["Nairobi","Kenya",-1.29,36.82],
 ["Cape Town","South Africa",-33.92,18.42],["Dubai","United Arab Emirates",25.2,55.27],["Mumbai","India",19.08,72.88],["Bangkok","Thailand",13.76,100.5],
 ["Singapore","Singapore",1.35,103.82],["Beijing","China",39.9,116.4],["Seoul","South Korea",37.57,126.98],["Tokyo","Japan",35.68,139.69],
-["Sydney","Australia",-33.87,151.21],["Auckland","New Zealand",-36.85,174.76],["Yakutsk","Russia",62.03,129.73]
+["Sydney","Australia",-33.87,151.21],["Auckland","New Zealand",-36.85,174.76],["Yakutsk","Russia",62.03,129.73],
+["Chicago","United States",41.88,-87.63],["Miami","United States",25.76,-80.19],["Denver","United States",39.74,-104.99],["Phoenix","United States",33.45,-112.07],
+["Seattle","United States",47.61,-122.33],["New Orleans","United States",29.95,-90.07],["Las Vegas","United States",36.17,-115.14],["Boston","United States",42.36,-71.06],
+["Dallas","United States",32.78,-96.8],["Atlanta","United States",33.75,-84.39],["Minneapolis","United States",44.98,-93.27],["San Francisco","United States",37.77,-122.42],
+["Fairbanks","United States",64.84,-147.72],["Nashville","United States",36.16,-86.78],["Death Valley","United States",36.46,-116.87],["Mount Washington","United States",44.27,-71.3],
+["Vancouver","Canada",49.28,-123.12],["Montreal","Canada",45.5,-73.57],["Winnipeg","Canada",49.9,-97.14],["Havana","Cuba",23.11,-82.37],["Cancún","Mexico",21.16,-86.85],
+["San Juan","Puerto Rico",18.47,-66.11],["Kingston","Jamaica",17.97,-76.79],["Panama City","Panama",8.98,-79.52],["Bogotá","Colombia",4.71,-74.07],["Quito","Ecuador",-0.18,-78.47],
+["La Paz","Bolivia",-16.5,-68.15],["Rio de Janeiro","Brazil",-22.91,-43.17],["Santiago","Chile",-33.45,-70.67],["Dublin","Ireland",53.35,-6.26],["Edinburgh","United Kingdom",55.95,-3.19],
+["Amsterdam","Netherlands",52.37,4.9],["Lisbon","Portugal",38.72,-9.14],["Barcelona","Spain",41.39,2.17],["Zurich","Switzerland",47.38,8.54],["Vienna","Austria",48.21,16.37],
+["Prague","Czechia",50.08,14.44],["Warsaw","Poland",52.23,21.01],["Copenhagen","Denmark",55.68,12.57],["Oslo","Norway",59.91,10.75],["Stockholm","Sweden",59.33,18.07],
+["Helsinki","Finland",60.17,24.94],["Tromsø","Norway",69.65,18.96],["Longyearbyen","Svalbard",78.22,15.65],["Athens","Greece",37.98,23.73],["Istanbul","Turkey",41.01,28.98],
+["Kyiv","Ukraine",50.45,30.52],["Marrakech","Morocco",31.63,-7.99],["Dakar","Senegal",14.72,-17.47],["Accra","Ghana",5.6,-0.19],["Kinshasa","DR Congo",-4.44,15.27],
+["Addis Ababa","Ethiopia",9.03,38.74],["Johannesburg","South Africa",-26.2,28.05],["Antananarivo","Madagascar",-18.88,47.51],["Tel Aviv","Israel",32.09,34.78],
+["Riyadh","Saudi Arabia",24.71,46.68],["Kuwait City","Kuwait",29.38,47.99],["Doha","Qatar",25.29,51.53],["Tehran","Iran",35.69,51.39],["Karachi","Pakistan",24.86,67.0],
+["Delhi","India",28.61,77.21],["Kolkata","India",22.57,88.36],["Kathmandu","Nepal",27.72,85.32],["Dhaka","Bangladesh",23.81,90.41],["Almaty","Kazakhstan",43.24,76.95],
+["Novosibirsk","Russia",55.03,82.92],["Ulaanbaatar","Mongolia",47.89,106.91],["Hanoi","Vietnam",21.03,105.85],["Ho Chi Minh City","Vietnam",10.82,106.63],
+["Kuala Lumpur","Malaysia",3.14,101.69],["Jakarta","Indonesia",-6.21,106.85],["Bali","Indonesia",-8.65,115.22],["Manila","Philippines",14.6,120.98],
+["Hong Kong","China",22.32,114.17],["Shanghai","China",31.23,121.47],["Taipei","Taiwan",25.03,121.57],["Osaka","Japan",34.69,135.5],["Sapporo","Japan",43.06,141.35],
+["Darwin","Australia",-12.46,130.84],["Perth","Australia",-31.95,115.86],["Brisbane","Australia",-27.47,153.03],["Melbourne","Australia",-37.81,144.96],
+["Queenstown","New Zealand",-45.03,168.66],["Suva","Fiji",-18.14,178.44],["Papeete","Tahiti",-17.54,-149.57],["McMurdo Station","Antarctica",-77.85,166.67],
 ].map(([name,country,lat,lon])=>({name,country,lat,lon}));
 
 /* ---------- weather ---------- */
@@ -677,17 +696,17 @@ const mood=c=>{const k=cat(c.code);return k=='storm'?'storm':k=='snow'?'snow':k=
 const spokenTime=c=>{const d=new Date(Date.now()+c.off*1000),h=d.getUTCHours(),m=d.getUTCMinutes();const part=h<5?'at night':h<12?'in the morning':h<17?'in the afternoon':h<21?'in the evening':'at night';return`${h%12||12}${m?':'+String(m).padStart(2,'0'):" o'clock"} ${part}`};
 
 const Q={
-  scorch:["{t} degrees! That's not a forecast, that's a threat. Stay in the shade and hydrate like it's your job.","It is so hot in {c} the sidewalks are filing complaints. Drink water. Then drink more water.","You could bake cookies on the dashboard. Please don't. Just stay cool and drink water.","The sun woke up and chose violence. Sunscreen, people. Slather it on.","Even the sun is sweating, and it lives there.","The ice cubes in {c} are filing for unemployment.","That's not warm. That's oven preheat.","If you're in {c}, the shade is your best friend now. Treat it well."],
-  nice:["Perfect weather. Gorgeous. Unbearable. I'm so jealous I could scream.","Somebody in {c} is having the best day of their life, and it is not me, trapped behind this desk.","This is the weather people put in brochures. Go outside. That's an order.","Chef's kiss. Ten out of ten. The sky in {c} deserves a raise.","This is the weather everyone pretends they have on social media.","Open a window. Open all the windows. Open your heart.","The sky in {c} woke up and chose kindness.","Honestly? Sickening. In the best way."],
-  crisp:["Crisp! Hoodie weather! The hoodie is the real hero of today's story.","Cool and sunny. The weather equivalent of a firm, respectful handshake.","Great day for a brisk walk. Not a jog. Let's not get crazy.","Pumpkin-spice-adjacent weather. You know the vibe.","Perfect for a jacket you only own because it looks good.","The air has a little bite to it. Like a polite dog."],
-  cold:["That's cold enough to make your phone battery quit out of pure spite.","Layers. Then layers on top of the layers. Then a coat. Then regret.","Wear a hat. Your ears will thank you, quietly, because they are frozen solid.","That is nose-hair-freezing cold. Bundle up, {c}.","Cold enough that your breath looks like you're vaping. You are not.","The car will start. Eventually. Emotionally, it needs a minute.","This is soup weather. Mandatory soup.","Gloves. Not the cute ones. The real ones."],
-  frozen:["{t} degrees?! That is not weather. That is a freezer with a zip code!","At that temperature you don't go outside. You make a brief, panicked visit to outside.","It's so cold in {c} the coffee has an expiration time. Drink fast!","Your eyelashes can literally frost over at that temperature. Cover your face and stay warm.","At that point the thermometer is just guessing.","Your car won't start, your phone won't start, and honestly, neither will you.","Don't lick anything metal. I can't believe I have to say it."],
-  rain:["Umbrella day! Not the cute little one. The big, serious, business umbrella.","The puddles are winning in {c}. The puddles are always winning.","Perfect day to stay inside and pretend you're being productive.","It's pouring! Even the ducks are looking for a roof.","Wet socks are a crime and today, everyone in {c} is a victim.","Your hair has made other plans.","The sky is crying. Not about anything. It's just like that.","Great day to watch a movie and ignore everybody."],
-  snow:["SNOW in {c}! Somebody out there is building a snowman and naming it after their boss.","Shovels out! Backs sore! A beautiful winter tradition.","Drive slow, leave early, and respect the snow. The snow does not respect you.","Snow day energy. Hot cocoa, fuzzy socks, zero productivity.","The world gets so quiet when it snows. Except for the screaming kids. In a good way.","Snowball fight rules: no ice balls. We're not animals."],
-  storm:["Thunderstorms! When thunder roars, go indoors. Barry, that includes you, buddy.","Lightning is nature's way of saying get back inside, right now.","Stay inside, stay safe, and let the sky have its little tantrum.","Unplug the fancy electronics and enjoy the free light show from inside.","The sky is rearranging its furniture, loudly.","If you hear thunder, you're close enough to get struck. Inside, everybody."],
-  fog:["Foggy in {c}! Visibility is low, much like our production budget.","Fog! Drive slow and use your low beams. High beams just make it worse.","Very mysterious. Very detective movie. Someone in {c} is definitely being followed.","You can't see the end of your own driveway. Very spooky. Very rude.","Fog is just a cloud that wanted to meet you personally."],
-  cloud:["Overcast. The sky is basically buffering.","Gray skies. Very moody. Very indie film. The sky has a podcast now.","Not sunny, not rainy. The sky is on hold music.","The sun called in sick today.","A blanket of clouds. Cozy for some. Gloomy for others. Fine for me, I live indoors.","Not bad, not great. The sky gets a solid C-plus."],
-  wind:["Winds at {w}! Hold onto your hat. Barry, hold onto your hair. Both of them.","It's windy! Terrible day for umbrellas. Fantastic day for dramatic hair flips.","It's the kind of wind that turns umbrellas into modern art.","Trash cans in {c} are traveling more than I do."]
+  scorch:["{t} degrees! That's not a forecast, that's a threat. Stay in the shade and hydrate like it's your job.","It is so hot in {c} the sidewalks are filing complaints. Drink water. Then drink more water.","You could bake cookies on the dashboard. Please don't. Just stay cool and drink water.","The sun woke up and chose violence. Sunscreen, people. Slather it on.","Even the sun is sweating, and it lives there.","The ice cubes in {c} are filing for unemployment.","That's not warm. That's oven preheat.","If you're in {c}, the shade is your best friend now. Treat it well.","Even the cactuses are asking for shade.","Today's high? Yes.","The air conditioner in {c} just asked for a raise.","Hot enough to slow-cook a brisket on your dashboard. Please don't.","Sunscreen is not a suggestion today. It's the law. My law."],
+  nice:["Perfect weather. Gorgeous. Unbearable. I'm so jealous I could scream.","Somebody in {c} is having the best day of their life, and it is not me, trapped behind this desk.","This is the weather people put in brochures. Go outside. That's an order.","Chef's kiss. Ten out of ten. The sky in {c} deserves a raise.","This is the weather everyone pretends they have on social media.","Open a window. Open all the windows. Open your heart.","The sky in {c} woke up and chose kindness.","Honestly? Sickening. In the best way.","If you're in {c} and you're indoors right now, I'm disappointed in you.","This is the weather in brochures. Except it's real.","Picnic weather. Somebody bring the potato salad.","Ten out of ten. No notes.","The birds are singing in {c}. Probably about the weather."],
+  crisp:["Crisp! Hoodie weather! The hoodie is the real hero of today's story.","Cool and sunny. The weather equivalent of a firm, respectful handshake.","Great day for a brisk walk. Not a jog. Let's not get crazy.","Pumpkin-spice-adjacent weather. You know the vibe.","Perfect for a jacket you only own because it looks good.","The air has a little bite to it. Like a polite dog.","Apple-picking weather, even if there are no apples.","A light jacket day. The jacket has been waiting for this moment.","Cool enough to look cute, warm enough to feel your fingers."],
+  cold:["That's cold enough to make your phone battery quit out of pure spite.","Layers. Then layers on top of the layers. Then a coat. Then regret.","Wear a hat. Your ears will thank you, quietly, because they are frozen solid.","That is nose-hair-freezing cold. Bundle up, {c}.","Cold enough that your breath looks like you're vaping. You are not.","The car will start. Eventually. Emotionally, it needs a minute.","This is soup weather. Mandatory soup.","Gloves. Not the cute ones. The real ones.","Your nose is going to be the color of a stop sign.","Bundle up. Then bundle up the bundle.","Breath-you-can-see weather. Pretend you're a dragon."],
+  frozen:["{t} degrees?! That is not weather. That is a freezer with a zip code!","At that temperature you don't go outside. You make a brief, panicked visit to outside.","It's so cold in {c} the coffee has an expiration time. Drink fast!","Your eyelashes can literally frost over at that temperature. Cover your face and stay warm.","At that point the thermometer is just guessing.","Your car won't start, your phone won't start, and honestly, neither will you.","Don't lick anything metal. I can't believe I have to say it.","Somewhere a penguin is saying, yeah, no thanks.","Eyelash icicles. That's a real thing at that temperature.","The kind of cold that makes your teeth file a complaint."],
+  rain:["Umbrella day! Not the cute little one. The big, serious, business umbrella.","The puddles are winning in {c}. The puddles are always winning.","Perfect day to stay inside and pretend you're being productive.","It's pouring! Even the ducks are looking for a roof.","Wet socks are a crime and today, everyone in {c} is a victim.","Your hair has made other plans.","The sky is crying. Not about anything. It's just like that.","Great day to watch a movie and ignore everybody.","Rain boots, assemble!","Perfect day to stay in and pretend to be productive.","Somewhere a duck in {c} is having the time of its life.","Windshield wipers, earning their paycheck today."],
+  snow:["SNOW in {c}! Somebody out there is building a snowman and naming it after their boss.","Shovels out! Backs sore! A beautiful winter tradition.","Drive slow, leave early, and respect the snow. The snow does not respect you.","Snow day energy. Hot cocoa, fuzzy socks, zero productivity.","The world gets so quiet when it snows. Except for the screaming kids. In a good way.","Snowball fight rules: no ice balls. We're not animals.","Snow globe mode activated.","Snowplow drivers in {c}, we salute you.","Catch a snowflake on your tongue. Then go inside. Then get cocoa."],
+  storm:["Thunderstorms! When thunder roars, go indoors. Barry, that includes you, buddy.","Lightning is nature's way of saying get back inside, right now.","Stay inside, stay safe, and let the sky have its little tantrum.","Unplug the fancy electronics and enjoy the free light show from inside.","The sky is rearranging its furniture, loudly.","If you hear thunder, you're close enough to get struck. Inside, everybody.","The sky is doing drum solos over {c}.","Count the seconds between flash and boom. Fewer seconds, closer storm. Stay inside.","Thunder is just the sky's way of clearing its throat. Loudly."],
+  fog:["Foggy in {c}! Visibility is low, much like our production budget.","Fog! Drive slow and use your low beams. High beams just make it worse.","Very mysterious. Very detective movie. Someone in {c} is definitely being followed.","You can't see the end of your own driveway. Very spooky. Very rude.","Fog is just a cloud that wanted to meet you personally.","It's like the whole city is inside a cloud. Because it is.","Fog lights on, speed down, patience up."],
+  cloud:["Overcast. The sky is basically buffering.","Gray skies. Very moody. Very indie film. The sky has a podcast now.","Not sunny, not rainy. The sky is on hold music.","The sun called in sick today.","A blanket of clouds. Cozy for some. Gloomy for others. Fine for me, I live indoors.","Not bad, not great. The sky gets a solid C-plus.","Not sunny, not rainy, just vibes.","The clouds called a team meeting and everyone showed up.","Great lighting for selfies, actually. Soft and flattering."],
+  wind:["Winds at {w}! Hold onto your hat. Barry, hold onto your hair. Both of them.","It's windy! Terrible day for umbrellas. Fantastic day for dramatic hair flips.","It's the kind of wind that turns umbrellas into modern art.","Trash cans in {c} are traveling more than I do.","Hair status in {c}: windswept and interesting.","Kite enthusiasts, this is your moment.","Hold onto your hats, your umbrellas, and your patience."]
 };
 const ACKS=['Got it.','Noted!','Love that.','Okay, good to know.','Perfect. Moving on!','Thank you, kindly.','Beautiful.','Copy that.','Can\'t argue with that.','[chuckle] Fair enough.'];
 const REACT=["Huh. I did not know that.","That's going in my diary.","Okay, now I want to visit.","[chuckle] I'm going to pretend I knew that.","You're a fountain of knowledge.","Bet nobody saw that coming.","I love when you do this.","[gasp] Wait, really?","No way. Get out of here.","See, this is why I come to work.","Okay, that's actually cool.","[laugh] Write that down, everybody!","I'm getting chills. Or that's the air conditioning.","[chuckle] Learn something new every day. Mostly from you."];
@@ -706,7 +725,7 @@ function outlook(c){
   const hi=say(U(d[hiI].hi)),lo=say(U(d[loI].lo)),hiD=dayN(d[hiI],hiI),loD=dayN(d[loI],loI),trend=d[4].hi-d[0].hi,spread=Math.max(...his)-Math.min(...his);
   const open=pick([`Next few days? Highs up to ${hi}, lows down around ${lo}.`,`Rest of the week, you're looking at highs near ${hi} and lows around ${lo}.`,`Looking ahead, it tops out at ${hi} and bottoms out at ${lo}.`,
     `Five-day view: ${lo} at the coldest, ${hi} at the warmest.`,`This week it swings between ${lo} and ${hi}.`,`Warmest day coming up is ${hiD}, at ${hi}.`,`Coldest night this week? ${lo}, ${loD==='today'||loD==='tomorrow'?loD:'on '+loD}.`,
-    `If you're making plans, ${hiD} is the pick of the week at ${hi}.`,`Here's your week. Top end, ${hi}. Bottom end, ${lo}.`,`Quick look ahead: ${hi} at best, ${lo} at worst.`]);
+    `If you're making plans, ${hiD} is the pick of the week at ${hi}.`,`Here's your week. Top end, ${hi}. Bottom end, ${lo}.`,`Quick look ahead: ${hi} at best, ${lo} at worst.`,`Planning your week? Think ${lo} to ${hi}.`,`Your five days, in one breath: ${lo} at night, ${hi} at the peak.`,`Highs flirt with ${hi} this week. Nights dip toward ${lo}.`,`The week's warmest moment? ${hi}, ${hiD==='today'||hiD==='tomorrow'?hiD:'on '+hiD}.`,`Expect daytime highs up near ${hi}, with the chilliest night around ${lo}.`,`Mark your calendar: ${hiD} is the warm one, at ${hi}.`,`From here on out, you're between ${lo} and ${hi}.`,`Range this week? ${lo} on the low end, ${hi} up top.`]);
   const tr=trend>=4?pick(['And it warms right up as the week goes on.','Then it heats up later in the week.','Warmer days are coming, too.','It keeps climbing all week, so enjoy it.','The back half of the week is the warm half.','Shorts may be making a comeback.','And it just keeps getting warmer. Plan accordingly.'])
     :trend<=-4?pick(['Then it cools off, so keep a jacket handy.','A cooldown is on the way. Jacket. Trust me.','It gets chillier later in the week, heads up.','Temperatures slide downhill from here.','Enjoy today, because it only gets colder.','The jacket comes back out by the weekend.','Chilly finish to the week, so plan ahead.'])
     :spread<=3?pick(['Every day is within a few degrees. The weather is on autopilot.','Same temperature, five days running. Somebody hit repeat.','Steady as she goes.','Consistent. Predictable. I wish I was this stable.','Barely a wiggle all week.'])
@@ -722,12 +741,12 @@ function outlook(c){
 let prevCity=null;
 function observe(c){
   const o=[],h=new Date(Date.now()+c.off*1000).getUTCHours(),mph=Math.round(c.wind*.621),ws=windSay(c),td=c.daily&&c.daily[0],tm=c.daily&&c.daily[1];
-  if(prevCity&&prevCity!==c){const df=U(c.t)-U(prevCity.t);if(Math.abs(df)>=(UF?20:11))o.push(df>0?pick([`That's ${Math.abs(df)} degrees warmer than ${prevCity.name}, where we just were!`,`Compare that to ${prevCity.name}. ${Math.abs(df)} degrees warmer. Same planet!`]):pick([`That's ${Math.abs(df)} degrees colder than ${prevCity.name}. What a ride.`,`We just came from ${prevCity.name}, and it's ${Math.abs(df)} degrees colder here. Whiplash.`]))}
-  if(mph>=22)o.push(pick([`And it's windy, gusting around ${ws}. Hold onto your hat.`,`Winds around ${ws}, so leave the umbrella at home. It won't survive.`,`It's breezy, too. ${cap1(ws)}. Great for kites, bad for hair.`]));
+  if(prevCity&&prevCity!==c&&Math.random()<.35){const df=U(c.t)-U(prevCity.t),n=Math.abs(df),pn=prevCity.name;if(n>=(UF?20:11))o.push(df>0?pick([`That's ${n} degrees warmer than ${pn}, where we just were!`,`Compare that to ${pn}. ${n} degrees warmer. Same planet!`,`Remember ${pn}? This is ${n} degrees toastier.`,`${pn} could never. ${n} degrees warmer here.`,`Swap ${pn} for this and you gain ${n} degrees. Great trade.`,`A ${n}-degree upgrade from ${pn}. You're welcome.`]):pick([`That's ${n} degrees colder than ${pn}. What a ride.`,`We just came from ${pn}, and it's ${n} degrees colder here. Whiplash.`,`${n} degrees chillier than ${pn}. Grab a sweater on the way.`,`From ${pn} to here, you lose ${n} degrees. Bad trade.`,`Brr. ${n} degrees down from ${pn}.`,`If you liked ${pn}'s weather, I've got bad news. ${n} degrees colder.`]))}
+  if(mph>=22)o.push(pick([`And it's windy, gusting around ${ws}. Hold onto your hat.`,`Winds around ${ws}, so leave the umbrella at home. It won't survive.`,`It's breezy, too. ${cap1(ws)}. Great for kites, bad for hair.`,`Throw in some wind, about ${ws}.`,`The wind's up to ${ws}, so secure the patio furniture.`,`Gusty out there. Think ${ws}.`,`Windy enough to make your jacket a sail. About ${ws}.`]));
   if(c.hum>=85&&c.t>=22)o.push(pick([`Humidity's at ${c.hum} percent. The air is basically soup.`,`${c.hum} percent humidity. You don't walk outside, you wade.`]));
   if(c.hum<=22)o.push(pick([`Humidity's only ${c.hum} percent. Lotion. So much lotion.`,`Super dry air, ${c.hum} percent humidity. Drink some water.`]));
-  if(h<5)o.push(pick([`It's the middle of the night there, so if you're watching from ${c.name}, go to bed. Or don't. We're not your parents.`,`Shout-out to the night owls in ${c.name}. Everyone else there is asleep.`]));
-  else if(h>=5&&h<8)o.push(pick([`It's early there. ${c.name} is just waking up and making coffee.`,`Good morning, ${c.name}! Coffee first, weather second.`]));
+  if(h<5&&Math.random()<.4)o.push(pick([`It's the middle of the night there, so if you're watching from ${c.name}, go to bed. Or don't. We're not your parents.`,`Shout-out to the night owls in ${c.name}. Everyone else there is asleep.`,`It's the wee hours in ${c.name}. Somebody's up making toast. We see you.`,`Night shift workers in ${c.name}, this one's for you.`,`${c.name} is asleep right now. Let's whisper. [shush] Okay, never mind.`,`Middle of the night there. Perfect stargazing, if the sky cooperates.`]));
+  else if(h>=5&&h<8&&Math.random()<.5)o.push(pick([`It's early there. ${c.name} is just waking up and making coffee.`,`Good morning, ${c.name}! Coffee first, weather second.`,`Sunrise crowd in ${c.name}, rise and shine.`,`Early birds in ${c.name}, this forecast is for you.`,`Morning commute time in ${c.name}. Drive safe.`]));
   if(td&&U(td.hi)-U(td.lo)>=(UF?22:12))o.push(pick([`Big swing today, from ${say(U(td.lo))} up to ${say(U(td.hi))}. Dress in layers.`,`Today runs from ${say(U(td.lo))} to ${say(U(td.hi))}. That's a whole wardrobe change.`]));
   if(tm&&tm.pop>=70&&!['rain','storm','snow'].includes(cat(c.code)))o.push(pick([`Enjoy it, because tomorrow there's a ${tm.pop} percent chance of ${cat(tm.code)=='snow'?'snow':'rain'}.`,`Tomorrow, though? ${tm.pop} percent chance of ${cat(tm.code)=='snow'?'snow':'rain'}. Plan accordingly.`]));
   return o.length?pick(o):null;
@@ -838,12 +857,12 @@ function segCity(){
     s.push({who:L,text:pick([`${c.name}? ${cap1(t)} and ${cd}.`,`Glad you asked. ${cap1(t)}, ${cd}.`,`Right now it's ${t}, and ${cd}.`,`${cap1(cd)}, ${t}. Tell your friend.`]),city:c,shot:me(L),gest:1});
     s.push({who:O,text:quip(c),city:c,shot:me(O)});
     if(obs)s.push({who:L,text:obs,city:c,shot:'two'});
-    if(Math.random()<.6)s.push({who:L,text:outlook(c),city:c,shot:'two'});
+    if(Math.random()<.4)s.push({who:L,text:outlook(c),city:c,shot:'two'});
   }else if(f<.38&&prevCity&&prevCity!==c&&Math.abs(U(c.t)-U(prevCity.t))>=(UF?15:8)){ /* contrast with the last stop */
     const df=Math.abs(U(c.t)-U(prevCity.t)),warm=U(c.t)>U(prevCity.t);
     s.push({who:L,text:pick([`From ${prevCity.name} to ${c.name}! ${df} degrees ${warm?'warmer':'colder'}, just like that. It's ${t} and ${cd}.`,`Big change of scenery. ${c.name} is ${df} degrees ${warm?'warmer':'colder'} than ${prevCity.name}. ${cap1(t)}, ${cd}.`,`Leaving ${prevCity.name} behind for ${c.name}, where it's ${t} and ${cd}. ${warm?'Ahh, thaw.':'Brr, pack a coat.'}`]),city:c,shot:'globe',gest:1});
     s.push({who:O,text:quip(c),city:c,shot:me(O)});
-    if(Math.random()<.5)s.push({who:L,text:outlook(c),city:c,shot:'two'});
+    if(Math.random()<.3)s.push({who:L,text:outlook(c),city:c,shot:'two'});
   }else if(f<.55){ /* quick hit */
     s.push({who:L,text:intro(),city:c,shot:'globe',gest:1});
     s.push({who:O,text:quip(c),city:c,shot:me(O)});
@@ -854,7 +873,7 @@ function segCity(){
     s.push({who:O,text:quip(c),city:c,shot:me(O)});
     if(PFACTS[c.name]&&!SEEN.has('fact:'+c.name)&&Math.random()<.5){SEEN.set('fact:'+c.name,1);s.push({who:L,text:pick(['Fun fact. ','Oh, here\'s a fun one. ','You know what\'s wild? ','Quick fact for you. ','Little bit of trivia. ','Okay, nerd moment. '])+PFACTS[c.name],city:c,shot:'two'},{who:O,text:pick(REACT),city:c,shot:me(O)})}
     else if(obs)s.push({who:Math.random()<.5?L:O,text:obs,city:c,shot:'two'});
-    const who=Math.random()<.7?L:O;s.push({who,text:outlook(c),city:c,shot:'two'});
+    const who=Math.random()<.7?L:O;if(Math.random()<.55||!obs)s.push({who,text:outlook(c),city:c,shot:'two'});
     if(Math.random()<.3)s.push({who:other(who),text:pick(ACKS),city:c,shot:me(other(who))});
   }
   prevCity=c;return s;
@@ -1031,13 +1050,79 @@ function segBreaking(c){
   ];
 }
 
+/* ---------- more segments: word of the day, wind watch, would you rather, around the clock ---------- */
+const WORDS=[
+ ["Petrichor","the earthy smell when rain hits dry ground. It comes from plant oils and a soil chemical called geosmin."],
+ ["Graupel","soft little pellets of snow that are part ice, part snowflake. Like tiny frozen popcorn."],
+ ["Derecho","a long-lived, straight-line windstorm that can race across hundreds of miles with hurricane-force gusts."],
+ ["Haboob","a giant wall of dust pushed ahead of a thunderstorm. It looks like the desert is rolling toward you."],
+ ["Virga","rain that falls from a cloud but evaporates before it reaches the ground. Rain that gives up halfway."],
+ ["Sundog","a bright spot of light beside the sun, made when sunlight bends through ice crystals high in the sky."],
+ ["Thundersnow","a thunderstorm that drops snow instead of rain. Lightning and snowflakes at the same time."],
+ ["Microburst","a sudden, powerful blast of air shooting down out of a thunderstorm and spreading out at the ground."],
+ ["Dew point","the temperature the air has to cool to before it's full of moisture. Higher dew point, stickier day."],
+ ["Bomb cyclone","a storm whose central pressure drops super fast, at least 24 millibars in 24 hours."],
+ ["Atmospheric river","a long, narrow stream of moisture in the sky that can carry more water than the Mississippi River."],
+ ["Mammatus clouds","pouchy, bubbly clouds that hang from the bottom of a storm cloud. They look like bubble wrap."],
+ ["Fogbow","a rainbow made in fog. The droplets are so tiny that the colors wash out, so it's almost white."],
+ ["Diamond dust","tiny ice crystals floating in very cold, clear air, sparkling in the sunlight like glitter."],
+ ["Santa Ana winds","hot, dry winds that blow from the desert toward the Southern California coast, mostly in fall and winter."],
+ ["Chinook","a warm, dry wind that rushes down the side of a mountain and can melt snow incredibly fast."],
+ ["Lake-effect snow","snow made when cold air passes over a warmer lake, picks up moisture, and dumps it downwind."],
+ ["Inversion","when the air gets warmer as you go up instead of colder, trapping fog and haze near the ground."],
+ ["Squall line","a long line of thunderstorms marching together, often with strong winds right at the front."],
+ ["Heat burst","a rare blast of hot, dry air from a dying thunderstorm, sometimes at night."],
+ ["Gustnado","a short-lived spinning whirl of wind along the front edge of a storm. Tornado's little cousin."],
+ ["Polar vortex","a big area of very cold air that circles high above the poles. Sometimes it wobbles south and says hello."]];
+let wi=Math.floor(Math.random()*WORDS.length);
+function segWord(){
+  const [w,d]=WORDS[wi++%WORDS.length],g={type:'word',w,d};
+  return[{who:'B',text:pick(["It's time for the Weather Word of the Day!","Weather Word of the Day! Gus, sit up straight.","Vocabulary time, everybody. Weather Word of the Day!","Gus, it's my favorite segment. Weather Word of the Day!"]),gfx:g},
+    {who:'A',text:pick([`Today's word is ${w}.`,`Our word today: ${w}.`,`Ooh. ${w}.`]),gfx:g},
+    {who:'B',text:`${w} is ${d}`,gfx:g},
+    {who:'A',text:pick(["Use it at dinner tonight. Impress absolutely no one.","I'm going to say that word all day now. You've been warned.","[chuckle] I knew that. I absolutely did not know that.","That's going straight into my vocabulary. Right next to precipitationally.","Beautiful word. Ugly weather, sometimes. Beautiful word."]),gfx:g}];
+}
+function segWind(){
+  const w=[...CITIES].filter(c=>c.wind!=null).sort((a,b)=>b.wind-a.wind).slice(0,3),top=w[0],g={type:'wind',w};
+  if(!top||top.wind<15)return segCity();
+  return[{who:'A',text:pick(["Wind Watch! Who's getting blown around right now?","Time for Wind Watch. Hold onto something.","Wind Watch! Let's find the breeziest spot on the planet."]),gfx:g},
+    {who:'B',text:`The windiest place on our list right now is ${top.name}, with winds around ${windSay(top)}. ${pick(["Umbrellas there are basically kites.","Hair stylists in "+top.name+" are crying.","That's a lean-into-it kind of wind.","Secure your patio furniture. And your hat. And your dignity."])}`,gfx:g,city:top},
+    {who:'A',text:`Also blustery: ${w[1].name} and ${w[2].name}. ${pick(["Stay grounded, everybody.","Wind: invisible, yet so rude.","If you see a flying lawn chair, that's not weather. That's a warning."])}`,gfx:g}];
+}
+function segWyr(){
+  const pool=[...CITIES].filter(c=>c.t!=null).sort(()=>Math.random()-.5);let a=pool[0],b=pool.find(c=>Math.abs(c.t-a.t)>=14)||pool[1];
+  const score=c=>-Math.abs(c.t-22)+(['clear','partly'].includes(cat(c.code))?5:0)-(['storm','snow','rain'].includes(cat(c.code))?5:0),bp=score(a)>=score(b)?a:b,ap=bp===a?b:a,g={type:'wyr',a,b};
+  return[{who:'A',text:`Would You Rather! June, would you rather be in ${a.name}, where it's ${T(a)} and ${cond(a)}, or ${b.name}, at ${T(b)} and ${cond(b)}?`,gfx:g},
+    {who:'B',text:`${bp.name}. ${pick(["Easy. No contest.","I don't even have to think about it.","Obviously. Next question.","My felt is already packed."])} ${cap1(T(bp,0))} and ${cond(bp)}? Yes please.`,gfx:g,city:bp},
+    {who:'A',text:`Bold choice. I'm going with ${ap.name}. ${pick(["I like a challenge.","Somebody has to keep it interesting.","Character building, June.","Honestly, I just like the name."])}`,gfx:g,city:ap}];
+}
+function segClock(){
+  const lh=c=>new Date(Date.now()+c.off*1000).getUTCHours(),have=CITIES.filter(c=>c.off!=null);
+  const am=have.find(c=>lh(c)>=6&&lh(c)<9),lunch=have.find(c=>lh(c)>=12&&lh(c)<14),night=have.find(c=>lh(c)>=0&&lh(c)<4);
+  if(!am||!night)return segCity();const g={type:'clock',am,lunch,night};
+  return[{who:'B',text:pick(["Around the Clock! Right now, somewhere, it's every time of day.","Time for Around the Clock. The planet never sleeps, and neither do we.","Around the Clock! Let's see who's up."]),gfx:g},
+    {who:'A',text:`Good morning, ${am.name}! It's ${tShort(am)} there, ${T(am)} and ${cond(am)}. ${pick(["Coffee's on.","Rise and shine. Mostly rise.","Go get 'em."])}`,gfx:g,city:am},
+    ...(lunch?[{who:'B',text:`Lunchtime in ${lunch.name}, ${T(lunch)}. ${pick(["Eat outside if you can.","Sandwich weather? Every weather is sandwich weather.","Somebody's having noodles. I can feel it."])}`,gfx:g,city:lunch}]:[]),
+    {who:'A',text:`And shout-out to the night owls in ${night.name}, where it's ${tShort(night)}. ${pick(["Go to bed. Or stay up and watch us. Your call.","Hi, insomniacs. We see you. We're puppets, we never sleep either.","Keep it down, people are sleeping there."])}`,gfx:g,city:night}];
+}
 const lines=t=>t.map(([who,text])=>({who,text:text.replace('{utc}',$('utc').textContent),shot:'wide'}));
-const RUN=['open','city','city','radar','city','history','city','chart','banter','city','travel','city','socal','rank','hottake','city','radar','city','fact','holiday','city','scope','round','city','chart','banter','city','history','travel','city','socal','hottake'];
-let ri=0,bi=Math.floor(Math.random()*BANTER.length);
+/* segment order: a city report between every special, specials never repeat within the last dozen, weighted by how much we like them */
+const SPECIAL={radar:7,chart:5,banter:7,travel:4,socal:3,rank:4,hottake:4,fact:5,holiday:2,scope:2,round:4,history:4,word:5,wind:3,wyr:5,clock:4};
+let segHist=[],segN=0;
+function pickSeg(){
+  segN++;const last=segHist[segHist.length-1],last2=segHist[segHist.length-2];let k;
+  if(segN==1||segN%45==0)k='open';
+  else if(last!=='city')k='city';
+  else if(last2!=='city'&&Math.random()<.35)k='city';
+  else{const recent=new Set(segHist.slice(-24)),opts=Object.entries(SPECIAL).filter(([x])=>!recent.has(x)),list=opts.length?opts:Object.entries(SPECIAL);
+    let r=Math.random()*list.reduce((t,[,w])=>t+w,0);for(const [x,w] of list){r-=w;if(r<=0){k=x;break}}k=k||list[0][0]}
+  segHist.push(k);if(segHist.length>60)segHist.shift();return k;
+}
+let bi=Math.floor(Math.random()*BANTER.length);
 function nextSeg(){
   const sv=severe();if(sv.length&&Date.now()-lastBreak>20*60*1000)return segBreaking(sv[0]);
   if(LOCAL&&LOCAL.daily&&(segCount++%8)==3)return segLocal();
-  const k=RUN[ri++%RUN.length];
+  const k=pickSeg();
   if(k=='open')return lines(pick(OPEN));
   if(k=='banter')return lines(BANTER[bi++%BANTER.length]).map((l,i)=>({...l,shot:i?(l.who=='A'?'a':'b'):'two'}));
   if(k=='radar')return segRadar();
@@ -1051,6 +1136,10 @@ function nextSeg(){
   if(k=='hottake')return segHotTake();
   if(k=='scope')return segScope();
   if(k=='socal')return segSoCal();
+  if(k=='word')return segWord();
+  if(k=='wind')return segWind();
+  if(k=='wyr')return segWyr();
+  if(k=='clock')return segClock();
   return segCity();
 }
 
@@ -1121,7 +1210,7 @@ function sting(kind){
   if(kind=='whoosh'){const n=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*.7,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);n.buffer=b;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(4000,t+.6);n.connect(f);f.connect(out);n.start(t);return}
   const notes=kind=='jingle2'?[659,784,988,1319]:[523,659,784,1047];notes.forEach((f,i)=>tone(f,i*.11,.5));tone(notes[3]/2,.44,.9,'sine',.6);
 }
-const GT={socal:'SOCAL DESK',radar:'DOPPLER 9000',chart:'FORECAST-O-MATIC',rank:'THE BIG BOARD',fact:'WEATHER FACT',history:'WEATHER HISTORY VAULT',holiday:'HOLIDAY DESK',travel:'TRAVEL DESK',hottake:'HOT TAKES',scope:'WEATHERSCOPES'};
+const GT={word:'WEATHER WORD OF THE DAY',wind:'WIND WATCH',wyr:'WOULD YOU RATHER',clock:'AROUND THE CLOCK',socal:'SOCAL DESK',radar:'DOPPLER 9000',chart:'FORECAST-O-MATIC',rank:'THE BIG BOARD',fact:'WEATHER FACT',history:'WEATHER HISTORY VAULT',holiday:'HOLIDAY DESK',travel:'TRAVEL DESK',hottake:'HOT TAKES',scope:'WEATHERSCOPES'};
 function showCardG(big,small,lab,tx){$('gcard').innerHTML=`<div class="fc"><div class="big"></div><div><div class="lab"></div><div class="tx"></div></div></div>`;const q=s=>$('gcard').querySelector(s);q('.big').textContent=big;if(small){const e=document.createElement('small');e.textContent=small;q('.big').append(e)}q('.lab').textContent=lab;q('.tx').textContent=tx}
 function showTravel(g){$('travel').innerHTML=`<div class="tv"><div class="col go"><h3>PACK YOUR BAGS</h3><div class="city"></div><div class="wx">${icon(g.go.code,g.go.day,110)}<span></span></div></div><div class="col no"><h3>DO NOT GO</h3><div class="city"></div><div class="wx">${icon(g.no.code,g.no.day,110)}<span></span></div></div></div>`;
   const c=$('travel').querySelectorAll('.city'),w=$('travel').querySelectorAll('.wx span');c[0].textContent=g.go.name;c[1].textContent=g.no.name;w[0].textContent=`${U(g.go.t)}${UL()} · ${WMO[g.go.code]}`;w[1].textContent=`${U(g.no.t)}${UL()} · ${WMO[g.no.code]}`}
@@ -1130,15 +1219,19 @@ function showBreaking(g){if(!bkOn){bkOn=true;sting('breaking');if(g.city&&g.city
 function hideBreaking(){if(!bkOn)return;bkOn=false;$('breaking').classList.remove('on')}
 let gfxKey=null;
 function showGfx(g){
-  const key=g.type+(g.city?g.city.name:'')+(g.fact?g.fact[0]:'')+(g.take||'')+(g.signs?g.signs.length:'');
+  const key=g.type+(g.city?g.city.name:'')+(g.fact?g.fact[0]:'')+(g.take||'')+(g.signs?g.signs.length:'')+(g.w&&g.w.name||g.w&&g.w[0]&&g.w[0].name||g.w||'')+(g.a?g.a.name:'');
   if(key===gfxKey)return;gfxKey=key;
-  const panel=['history','holiday','hottake','scope'].includes(g.type)?'gcard':g.type;sting({radar:'radar',hottake:'fire',scope:'sparkle',history:'vault',holiday:g.h&&g.h.k=='xmas'?'sleigh':'jingle',travel:'airport',socal:'swoosh'}[g.type]||'jingle');
+  const panel=['history','holiday','hottake','scope','word','wind','wyr','clock'].includes(g.type)?'gcard':g.type;sting({radar:'radar',hottake:'fire',scope:'sparkle',wind:'swoosh',clock:'swoosh',word:'sparkle',history:'vault',holiday:g.h&&g.h.k=='xmas'?'sleigh':'jingle',travel:'airport',socal:'swoosh'}[g.type]||'jingle');
   document.querySelectorAll('.gp').forEach(p=>p.classList.toggle('on',p.id==panel));
   $('gtitle').textContent=GT[g.type];const LOGO={radar:['../assets/doppler9000.png',118,'Doppler 9000'],scope:['../assets/weatherscopes.png',150,'Weatherscopes'],history:['../assets/weatherhistory.png',150,'Weather History']}[g.type],isR=!!LOGO;if(LOGO){const gl=$('glogo');if(!gl.src.endsWith(LOGO[0].slice(2)))gl.src=LOGO[0];gl.style.height=LOGO[1]+'px';gl.alt=LOGO[2]}$('glogo').style.display=isR?'block':'none';$('gtitle').style.display=isR?'none':'';$('gfx').classList.add('on');$('card').style.visibility='hidden';
   if(g.type=='radar')showRadar(g.city);else if(g.type=='chart')showChart(g.city);else if(g.type=='rank')showRank();
   else if(g.type=='history')showCardG(String(g.h[2]),MONTHS[g.h[0]-1]+' '+g.h[1],g.h[3].toUpperCase(),g.h[4]);
   else if(g.type=='holiday')showCardG(String(g.h.days),g.h.days==1?'DAY TO GO':'DAYS TO GO',g.h.n.replace(/^the /,'').toUpperCase(),g.watch);
   else if(g.type=='hottake')showCardG('HOT','TAKE','TODAY\'S HOT TAKE',g.take);
+  else if(g.type=='word')showCardG('ABC','WORD OF THE DAY',g.w.toUpperCase(),g.d.charAt(0).toUpperCase()+g.d.slice(1));
+  else if(g.type=='wind')showCardG(String(UF?Math.round(g.w[0].wind*.621):g.w[0].wind),(UF?'MPH':'KM/H')+' · '+g.w[0].name.toUpperCase(),'WINDIEST RIGHT NOW',g.w.map((c,i)=>`${i+1}. ${c.name}: ${UF?Math.round(c.wind*.621)+' mph':c.wind+' km/h'}`).join('\n'));
+  else if(g.type=='wyr')showCardG('?','WOULD YOU RATHER',(g.a.name+' or '+g.b.name).toUpperCase(),[g.a,g.b].map(c=>`${c.name}: ${U(c.t)}${UL()}, ${WMO[c.code]}`).join('\n'));
+  else if(g.type=='clock')showCardG('24/7','AROUND THE CLOCK','RIGHT NOW AROUND THE WORLD',[g.am,g.lunch,g.night].filter(Boolean).map(c=>`${c.name}: ${local(c)}`).join('\n'));
   else if(g.type=='scope')showCardG('★','WEATHERSCOPES','TODAY\'S SIGNS',g.signs.map(([a,b])=>a+': weather twin '+b).join('\n'));
   else if(g.type=='socal'){$('socal').innerHTML='<div class="sc">'+SOCAL.map(c=>`<div class="r">${icon(c.code,c.day,56)}<span class="z">${c.zone}</span><span>${esc(c.name)}</span><b>${U(c.t)}°</b></div>`).join('')+'</div>'}
   else if(g.type=='travel')showTravel(g);else showFact(g.fact);
@@ -1359,7 +1452,7 @@ let started=false;
 async function boot(){
   await loadWeather();showCard(CITIES[0]);
   $('status').textContent=demo?'Showing demo data in this preview':'Live weather loaded for '+CITIES.length+' cities';
-  setInterval(()=>loadWeather(),15*60*1000);
+  setInterval(()=>loadWeather(),30*60*1000); /* ~120 places: every 30 min keeps us inside Open-Meteo's free daily limit */
   requestAnimationFrame(tick);
   if(OPTS.has('autostart'))begin();
 }
