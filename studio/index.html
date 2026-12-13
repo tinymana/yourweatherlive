@@ -173,7 +173,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 15</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 16</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -666,7 +666,7 @@ const T=(c,adj=.5)=>{const n=say(U(c.t));return(Math.random()<adj?tAdj(c)+' ':''
 const tShort=c=>{const d=new Date(Date.now()+c.off*1000),h=d.getUTCHours(),m=d.getUTCMinutes(),hh=h%12||12;
   const part=h<5?'in the middle of the night':h<12?'in the morning':h<17?'in the afternoon':h<21?'in the evening':'at night';
   const mm=m<8?'':m<23?':15':m<38?':30':m<53?':45':'';return`${m>=53?(hh%12)+1:hh}${mm} ${part}`};
-const OPENER={hot:['Oof.','Whew.','Oh boy.','Mercy.','Good grief.','Oh, come on.'],cold:['Brr.','Oof.','Yikes.','Nope.','Oh, my toes.','Absolutely not.'],nice:['Oh, nice.','Ooh.','Okay, I see you.','Look at that.','Stop it.','Love that.'],wet:['Ugh.','Oh no.','Of course.','Classic.','Bummer.','Oh, honey.'],storm:['Yikes.','Whoa.','Uh oh.','Oh boy.','Hoo boy.'],snow:['Ooh!','Oh wow.','Yes!','Ooh, cozy.'],meh:['Hm.','Okay.','Huh.','Alright.','Sure.']};
+const OPENER={hot:['Oof.','[sigh] Whew.','Oh boy.','Mercy.','Good grief.','Oh, come on.'],cold:['Brr.','Oof.','Yikes.','Nope.','Oh, my toes.','Absolutely not.'],nice:['Oh, nice.','Ooh.','Okay, I see you.','Look at that.','[chuckle] Stop it.','Love that.'],wet:['Ugh.','[sigh] Ugh.','Oh no.','Of course.','[sigh] Classic.','Bummer.','Oh, honey.'],storm:['Yikes.','[gasp] Whoa.','Uh oh.','[gasp] Oh boy.','Hoo boy.'],snow:['Ooh!','Oh wow.','Yes!','Ooh, cozy.'],meh:['Hm.','Okay.','Huh.','Alright.','Sure.']};
 const mood=c=>{const k=cat(c.code);return k=='storm'?'storm':k=='snow'?'snow':k=='rain'?'wet':c.t>=31?'hot':c.t<5?'cold':(k=='clear'||k=='partly')&&c.t>=16?'nice':'meh'};
 const spokenTime=c=>{const d=new Date(Date.now()+c.off*1000),h=d.getUTCHours(),m=d.getUTCMinutes();const part=h<5?'at night':h<12?'in the morning':h<17?'in the afternoon':h<21?'in the evening':'at night';return`${h%12||12}${m?':'+String(m).padStart(2,'0'):" o'clock"} ${part}`};
 
@@ -683,7 +683,8 @@ const Q={
   cloud:["Overcast. The sky is basically buffering.","Gray skies. Very moody. Very indie film. The sky has a podcast now.","Not sunny, not rainy. The sky is on hold music.","The sun called in sick today.","A blanket of clouds. Cozy for some. Gloomy for others. Fine for me, I live indoors.","Not bad, not great. The sky gets a solid C-plus."],
   wind:["Winds at {w}! Hold onto your hat. Barry, hold onto your hair. Both of them.","It's windy! Terrible day for umbrellas. Fantastic day for dramatic hair flips.","It's the kind of wind that turns umbrellas into modern art.","Trash cans in {c} are traveling more than I do."]
 };
-const REACT=["Huh. I did not know that.","That's going in my diary.","Okay, now I want to visit.","I'm going to pretend I knew that.","You're a fountain of knowledge.","Bet nobody saw that coming.","I love when you do this.","Wait, really?","No way. Get out of here.","See, this is why I come to work.","Okay, that's actually cool.","Write that down, everybody!","I'm getting chills. Or that's the air conditioning.","Learn something new every day. Mostly from you."];
+const ACKS=['Got it.','Noted!','Love that.','Okay, good to know.','Perfect. Moving on!','Thank you, kindly.','Beautiful.','Copy that.','Can\'t argue with that.','[chuckle] Fair enough.'];
+const REACT=["Huh. I did not know that.","That's going in my diary.","Okay, now I want to visit.","[chuckle] I'm going to pretend I knew that.","You're a fountain of knowledge.","Bet nobody saw that coming.","I love when you do this.","[gasp] Wait, really?","No way. Get out of here.","See, this is why I come to work.","Okay, that's actually cool.","[laugh] Write that down, everybody!","I'm getting chills. Or that's the air conditioning.","[chuckle] Learn something new every day. Mostly from you."];
 function quip(c){
   const k=cat(c.code);let b;
   if(k=='storm')b='storm';else if(k=='snow')b='snow';else if(k=='rain')b='rain';else if(k=='fog')b='fog';
@@ -783,36 +784,36 @@ const PFACTS={
 };
 const OPEN=[
   [['A',"Good morning, good afternoon, and good evening, because somewhere on this beautiful rock, it's all three!"],['B',"You're watching yourweather.live, the planet's weather, live, all day, every day, forever. I'm Sunny Skye."],['A',"And I'm Barry Metric. Let's see what the sky is up to. It's always up to something."]],
-  [['B',"Welcome back to yourweather.live, where the forecast never sleeps!"],['A',"Neither do we! We physically cannot! Please send help!"],['B',"Let's spin the globe!"]],
+  [['B',"Welcome back to yourweather.live, where the forecast never sleeps!"],['A',"[laugh] Neither do we! We physically cannot! Please send help!"],['B',"Let's spin the globe!"]],
   [['A',"It's {utc} UTC, and this is yourweather.live, broadcasting live from everywhere at once!"],['B',"I'm Sunny Skye, he's Barry Metric, and the weather is happening right now, whether you like it or not."]]
 ];
 const BANTER=[
   [['A',"Sunny, do you ever think about how we're weather anchors who have never been outside?"],['B',"Barry, I think about it every ninety seconds."],['A',"Me too. Anyway, it's lovely out there, apparently."]],
   [['B',"Quick reminder, Barry, the green screen is not a cape."],['A',"It could be a cape."],['B',"We don't have a green screen."]],
   [['A',"I have been forecasting for thirty years."],['B',"Barry, this network launched very recently."],['A',"Thirty years in my heart, Sunny."]],
-  [['B',"Fun fact. A big puffy cumulus cloud can weigh as much as a hundred elephants."],['A',"Then who is holding it up?!"],['B',"Physics, Barry. Physics is holding it up."]],
+  [['B',"Fun fact. A big puffy cumulus cloud can weigh as much as a hundred elephants."],['A',"[gasp] Then who is holding it up?!"],['B',"Physics, Barry. Physics is holding it up."]],
   [['A',"Sunny, what's your favorite kind of weather?"],['B',"Partly cloudy. Commitment issues, but make it weather."],['A',"I respect a sky that keeps its options open."]],
   [['B',"Barry, the producer says to stop saying precipitationally."],['A',"That's a real word."],['B',"It is not."],['A',"It is precipitationally real."]],
   [['A',"If you just joined us, welcome. If you never left, are you okay? Drink some water."],['B',"Hydration. It's the forecast for your body."]],
-  [['A',"They say no two snowflakes are alike."],['B',"Who checked?!"],['A',"Someone with a lot of free time and very cold hands."]],
-  [['B',"Barry, why do you always point at the globe?"],['A',"So people know it's round."],['B',"Groundbreaking reporting."]],
-  [['A',"Sunny, I've got a weather joke."],['B',"Is it the one about the fog?"],['A',"I can't see where it's going."],['B',"That's the one. It's always the one."]],
-  [['B',"Barry, the Doppler 9000 is making a weird noise."],['A',"That's just it thinking."],['B',"It's on fire, Barry."],['A',"That's how it thinks."]],
+  [['A',"They say no two snowflakes are alike."],['B',"[laugh] Who checked?!"],['A',"Someone with a lot of free time and very cold hands."]],
+  [['B',"Barry, why do you always point at the globe?"],['A',"So people know it's round."],['B',"[chuckle] Groundbreaking reporting."]],
+  [['A',"Sunny, I've got a weather joke."],['B',"Is it the one about the fog?"],['A',"I can't see where it's going."],['B',"[sigh] That's the one. It's always the one."]],
+  [['B',"Barry, the Doppler 9000 is making a weird noise."],['A',"That's just it thinking."],['B',"[gasp] It's on fire, Barry."],['A',"That's how it thinks."]],
   [['A',"I'd like to apologize to the city of Seattle."],['B',"Why?"],['A',"No reason. Just feels like they deserve an apology."]],
   [['B',"Gus, did you just call a cloud by its first name?"],['A',"Cumulus and I go way back."],['B',"You've never been outside."],['A',"We met online."]],
-  [['A',"June, I've been practicing my serious weather face."],['B',"Let's see it."],['A',"This is it. I'm doing it right now."],['B',"Riveting."]],
+  [['A',"June, I've been practicing my serious weather face."],['B',"Let's see it."],['A',"This is it. I'm doing it right now."],['B',"[sigh] Riveting."]],
   [['B',"Gus, do you know what a high pressure system is?"],['A',"It's me, every time the camera turns on."]],
   [['A',"Fun fact, June. I am made of felt."],['B',"That's not a weather fact."],['A',"It is if it rains on me."]],
   [['B',"Viewers keep asking if we're real."],['A',"We're as real as the forecast."],['B',"So, about seventy percent?"],['A',"Seventy percent real, thirty percent chance of puppet."]],
   [['A',"June, I'd like to say something to the wind."],['B',"Go ahead."],['A',"Stop it. Just stop."],['B',"I think that went well."]],
   [['B',"Gus, what do you do on your day off?"],['A',"Days off?"],['B',"Right. Never mind. Forget I asked."]],
-  [['A',"I named the Doppler 9000's little beep."],['B',"Of course you did."],['A',"His name is Kevin."],['B',"Hi, Kevin."]],
-  [['B',"Gus, did you know weather balloons go up about twenty miles?"],['A',"And then what?"],['B',"They pop."],['A',"That's the saddest thing I've ever heard."]],
-  [['A',"June, be honest. Am I a good forecaster?"],['B',"You're right about forty percent of the time."],['A',"That's a passing grade somewhere."]],
-  [['B',"Our producer says we talk about Seattle too much."],['A',"Hi, Seattle."],['B',"Gus."],['A',"Sorry. Bye, Seattle."]],
-  [['A',"June, I've decided to become a cloud."],['B',"How's that going?"],['A',"Mostly I just float around and look gloomy."],['B',"So, Tuesday."]],
+  [['A',"I named the Doppler 9000's little beep."],['B',"[sigh] Of course you did."],['A',"His name is Kevin."],['B',"[laugh] Hi, Kevin."]],
+  [['B',"Gus, did you know weather balloons go up about twenty miles?"],['A',"And then what?"],['B',"They pop."],['A',"[gasp] That's the saddest thing I've ever heard."]],
+  [['A',"June, be honest. Am I a good forecaster?"],['B',"You're right about forty percent of the time."],['A',"[chuckle] That's a passing grade somewhere."]],
+  [['B',"Our producer says we talk about Seattle too much."],['A',"Hi, Seattle."],['B',"[sigh] Gus."],['A',"Sorry. Bye, Seattle."]],
+  [['A',"June, I've decided to become a cloud."],['B',"How's that going?"],['A',"Mostly I just float around and look gloomy."],['B',"[laugh] So, Tuesday."]],
   [['B',"Can we talk about how the sun is ninety-three million miles away?"],['A',"And it still finds my eyes every single morning."]],
-  [['A',"I have a confession. I don't know what a millibar is."],['B',"It's a unit of air pressure, Gus."],['A',"I thought it was a tiny place to get a drink."]],
+  [['A',"I have a confession. I don't know what a millibar is."],['B',"It's a unit of air pressure, Gus."],['A',"[chuckle] I thought it was a tiny place to get a drink."]],
 ];
 let order=[],oi=0;
 const nextCity=()=>{if(oi>=order.length){order=[...CITIES].sort(()=>Math.random()-.5);oi=0}return order[oi++]};
@@ -848,7 +849,7 @@ function segCity(){
     if(PFACTS[c.name]&&!SEEN.has('fact:'+c.name)&&Math.random()<.5){SEEN.set('fact:'+c.name,1);s.push({who:L,text:pick(['Fun fact. ','Oh, here\'s a fun one. ','You know what\'s wild? ','Quick fact for you. ','Little bit of trivia. ','Okay, nerd moment. '])+PFACTS[c.name],city:c,shot:'two'},{who:O,text:pick(REACT),city:c,shot:me(O)})}
     else if(obs)s.push({who:Math.random()<.5?L:O,text:obs,city:c,shot:'two'});
     const who=Math.random()<.7?L:O;s.push({who,text:outlook(c),city:c,shot:'two'});
-    if(Math.random()<.3)s.push({who:other(who),text:pick(['Got it.','Noted!','Love that.','Okay, good to know.','Perfect. Moving on!','Thank you, kindly.','Beautiful.','Copy that.','Can\'t argue with that.']),city:c,shot:me(other(who))});
+    if(Math.random()<.3)s.push({who:other(who),text:pick(ACKS),city:c,shot:me(other(who))});
   }
   prevCity=c;return s;
 }
@@ -965,7 +966,7 @@ function segTravel(){
   ];
 }
 const HOTTAKES=[
-  ["Rain is cozy.",[['A',"Rain is just the sky being rude. Rain is cozy? Rain is soggy socks!"],['B',"Blanket, tea, rain on the window. Case closed."],['A',"Fine. Rain is cozy. Indoors. Only indoors."]]],
+  ["Rain is cozy.",[['A',"Rain is just the sky being rude. Rain is cozy? Rain is soggy socks!"],['B',"Blanket, tea, rain on the window. Case closed."],['A',"[sigh] Fine. Rain is cozy. Indoors. Only indoors."]]],
   ["Snow is magical.",[['A',"Snow is cold sky dandruff, Sunny."],['B',"Magical, Barry! Snowmen! Snow angels!"],['A',"Snow angels are just lying on the ground on purpose."]]],
   ["Summer is the best season.",[['A',"Summer is a three-month sweat montage."],['B',"Ice cream! Beaches! Long days!"],['A',"I'm a puppet. I'm made of felt. Summer is my nemesis."]]],
   ["Fog is mysterious.",[['A',"Fog is a cloud that gave up."],['B',"It's moody! It's cinematic!"],['A',"It's a cloud lying down on the job, Sunny."]]],
@@ -973,7 +974,7 @@ const HOTTAKES=[
   ["Clouds are the best part of the sky.",[['A',"Clouds block the sun, June. They're the sky's screensaver."],['B',"They're fluffy! They make shapes! That one's a bunny!"],['A',"That one's a lawsuit. It's shaped like a trademarked mouse."]]],
   ["Hail is fun.",[['A',"Hail is the sky throwing rocks at my car."],['B',"It's free ice, Gus!"],['A',"It's free dents, June."]]],
   ["Winter beats summer.",[['A',"Winter means sweaters. Big, cozy sweaters."],['B',"Winter means scraping ice off a windshield at six in the morning."],['A',"In a sweater, though."]]],
-  ["Drizzle is worse than a downpour.",[['A',"Drizzle is rain that can't commit."],['B',"At least a downpour is honest!"],['A',"See, we agree. Drizzle is the worst."],['B',"I did not expect that."]]],
+  ["Drizzle is worse than a downpour.",[['A',"Drizzle is rain that can't commit."],['B',"At least a downpour is honest!"],['A',"See, we agree. Drizzle is the worst."],['B',"[laugh] I did not expect that."]]],
   ["Wind is underrated.",[['A',"Wind ruins every hairstyle I've ever loved."],['B',"Wind powers turbines, dries laundry, flies kites!"],['A',"It also stole my toupee in 2019. Allegedly."]]]
 ];
 let hti=Math.floor(Math.random()*HOTTAKES.length);
@@ -1148,8 +1149,8 @@ const saveV=()=>{try{localStorage.setItem('ywl-voices',JSON.stringify(VSET))}cat
 /* delivery: each sentence is voiced on its own, so excited bits run hotter, questions slow a touch,
    quick reactions snap, and the pauses between sentences vary like real speech */
 const ENDQ=/["'”’)]*$/;
-const chunksOf=t=>{const raw=t.split(/(?<=[.!?…]["'”’)]*)\s+/).map(x=>x.trim()).filter(Boolean),out=[];
-  for(const x of raw){if(out.length&&out[out.length-1].length<5)out[out.length-1]+=' '+x;else out.push(x)}return out.length?out:[t]};
+const chunksOf=(t,merge=true)=>{const raw=t.split(/(?<=[.!?…]["'”’)]*)\s+/).map(x=>x.trim()).filter(Boolean),out=[];
+  for(const x of raw){if(merge&&out.length&&out[out.length-1].length<5)out[out.length-1]+=' '+x;else if(out.length&&/^\[[a-z ]+\]$/i.test(out[out.length-1]))out[out.length-1]+=' '+x;else out.push(x)}return out.length?out:[t]};
 const chunkSpeed=(w,x,i)=>{let sp=VSET[w].speed*(.96+Math.random()*.08);const e=x.replace(ENDQ,'').slice(-1);
   if(e=='!')sp*=1.05;else if(e=='?')sp*=.97;if(x.length<28)sp*=1.03;if(i==0&&x.length<16)sp*=1.02;
   return Math.min(1.45,Math.max(.75,sp/VSET[w].pitch))};
@@ -1166,6 +1167,53 @@ const voiceFor=w=>{
   return voices.find(v=>good.test(v.name)&&re.test(v.name))||voices.find(v=>re.test(v.name))||voices[w=='A'?0:Math.min(1,voices.length-1)];
 };
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* ---------- Chatterbox voice server: Gus and June's expressive voices, running on the streaming Mac ----------
+   Open the studio at http://127.0.0.1:8004/studio/ on that Mac (OBS browser source). Lines are voiced sentence by sentence,
+   queued in the order they'll be spoken, and worked on ahead of time; any line that isn't ready in time uses the backup voices. */
+const CB={ok:false,base:'',q:[],busy:false,hits:0,miss:0,fb:0,said:0,dev:''};
+const TAGS=/\s*\[(laugh|chuckle|sigh|gasp|groan|cough|sniff|clear throat|shush)\]\s*/gi;
+const untag=t=>t.replace(TAGS,' ').replace(/\s{2,}/g,' ').trim();
+async function findCB(){
+  if(OPTS.has('nocb')||IOS_DEV)return;
+  for(const b of location.port==='8004'?['']:['http://127.0.0.1:8004']){
+    try{const r=await Promise.race([fetch(b+'/health',{cache:'no-store'}),wait(1500).then(()=>{throw new Error('timeout')})]);const j=await r.json();
+      if(j.engine){CB.ok=true;CB.base=b;CB.dev=j.device;vs($('vstatus').textContent);warmCB();return}}catch(e){}
+  }
+}
+const pcm16=ab=>{const v=new DataView(ab);let o=12;while(o<v.byteLength-8){const id=String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3)),sz=v.getUint32(o+4,true);
+  if(id=='data'){const n=Math.floor(Math.min(sz,v.byteLength-o-8)/2),f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=v.getInt16(o+8+i*2,true)/32768;return f}o+=8+sz+(sz&1)}return null};
+function cbChunk(who,text,dead){return new Promise(res=>{CB.q.push({who,text,dead,res});cbPump()})}
+async function cbPump(){
+  if(CB.busy)return;CB.busy=true;
+  while(CB.q.length){const j=CB.q.shift();if(j.dead&&j.dead()){j.res(null);continue}
+    try{const r=await fetch(CB.base+'/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who:j.who,text:j.text})});
+      if(!r.ok)throw new Error(r.status);r.headers.get('X-Cache')=='hit'?CB.hits++:CB.miss++;j.res(pcm16(await r.arrayBuffer()))}
+    catch(e){j.res(null);if(String(e).includes('Failed to fetch')){CB.ok=false;vs('Chatterbox voice server stopped, using backup voices')}}}
+  CB.busy=false;
+}
+const cbText=l=>spoken(rename(l.text));
+async function performCB(l){
+  const parts=chunksOf(cbText(l),false),sr=24000,dead=()=>l._dead,ps=parts.map(x=>cbChunk(l.who,x,dead)),takes=[];
+  for(let i=0;i<parts.length;i++){const d=await ps[i];if(!d||l._dead)return null;
+    let s0=0,s1=d.length-1;while(s0<d.length&&Math.abs(d[s0])<.01)s0++;while(s1>s0&&Math.abs(d[s1])<.01)s1--;
+    s0=Math.max(0,s0-Math.round(sr*.02));s1=Math.min(d.length,s1+Math.round(sr*.08));
+    takes.push([d.subarray(s0,s1),i<parts.length-1?Math.round(sr*pauseAfter(parts[i])):Math.round(sr*.04)])}
+  const lead=Math.round(sr*.03),n=takes.reduce((t,[d,p])=>t+d.length+p,lead),out=new Float32Array(n);let o=lead;
+  for(const [d,p] of takes){out.set(d,o);o+=d.length+p}
+  return{audio:out,sampling_rate:sr,cb:true};
+}
+/* the show's fixed lines, recorded in the background while the server is idle (most-used first) */
+function warmCB(){
+  const items=[],add=(who,t)=>{if(!t||/\{/.test(t))return;for(const x of chunksOf(spoken(rename(t)),false))items.push({who,text:x})},both=t=>{add('A',t);add('B',t)};
+  for(const b of BANTER)for(const [w,t] of b)add(w,t);
+  for(const o of OPEN)for(const [w,t] of o)add(w,t);
+  for(const [,ls] of HOTTAKES)for(const [w,t] of ls)add(w,t);
+  for(const t of REACT)both(t);for(const k in OPENER)for(const t of OPENER[k])both(t);for(const t of ACKS)both(t);
+  for(const [,t] of WFACTS)add('B',t);
+  for(const k in Q)for(const t of Q[k])both(t);
+  for(const k in Q)for(const t of Q[k])if(/\{c\}/.test(t)&&!/\{[tw]\}/.test(t))for(const c of CITIES)both(t.replace(/\{c\}/g,c.name));
+  fetch(CB.base+'/warm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items})}).catch(()=>{});
+}
 /* text the voices read (captions keep the original) */
 const ACR={UTC:'U T C',US:'U S',UK:'U K',LA:'L A',NWS:'N W S',TV:'T V'};
 const spoken=t=>t.replace(/yourweather\.live/gi,'your weather dot live').replace(/Doppler 9000/g,'Doppler nine thousand')
@@ -1173,7 +1221,7 @@ const spoken=t=>t.replace(/yourweather\.live/gi,'your weather dot live').replace
   .replace(/'(\d\d)\b/g,'nineteen $1').replace(/°\s?F\b/g,' degrees').replace(/°\s?C\b/g,' degrees Celsius').replace(/°/g,' degrees')
   .replace(/(\d)\s?%/g,'$1 percent').replace(/\bmph\b/gi,'miles an hour').replace(/\bkm\/h\b/gi,'kilometers an hour').replace(/\s&\s/g,' and ')
   .replace(/\s?[—–]\s?/g,', ').replace(/\b[A-Z]{2,}\b/g,w=>ACR[w]||(w.length>=3?w.toLowerCase():w)).replace(/\s{2,}/g,' ').trim();
-const vs=t=>{$('vstatus').textContent=t};
+const vs=t=>{t=String(t).replace(/^Chatterbox voices connected · backup: /,'');$('vstatus').textContent=(CB.ok?'Chatterbox voices connected · backup: ':'')+t};
 async function loadKokoro(){
   if(OPTS.has('basicvoices')){vs('Using basic voices');return}
   if(IOS_DEV&&!OPTS.has('neural')){vs('Using iPhone/iPad voices');return}
@@ -1201,14 +1249,16 @@ function audioCtx(){
   return K.ctx;
 }
 function level(){if(!K.an||!K.who)return 0;K.an.getFloatTimeDomainData(K.buf);let s=0;for(let i=0;i<K.buf.length;i+=4)s+=K.buf[i]*K.buf[i];return Math.sqrt(s/(K.buf.length/4))}
-function synth(l){
-  if(!K.ready)return null;
+function synthK(l){
+  if(!K.ready||!l)return null;
   if(!l._p)l._p=Promise.race([perform(l),wait(30000).then(()=>null)]).catch(()=>null);
   return l._p;
 }
+function synthC(l){if(!CB.ok||!l)return null;if(!l._c)l._c=performCB(l).catch(()=>null);return l._c}
+const synth=l=>CB.ok?synthC(l):synthK(l);
 /* voice a line sentence by sentence, trim each take, then stitch them with natural pauses into one clip */
 async function perform(l){
-  const parts=chunksOf(spoken(rename(l.text))),takes=[];let sr=24000;
+  const parts=chunksOf(untag(spoken(rename(l.text)))),takes=[];let sr=24000;
   for(let i=0;i<parts.length;i++){
     const a=await K.tts.generate(parts[i],{voice:VSET[l.who].voice,speed:chunkSpeed(l.who,parts[i],i)});
     if(!a||!a.audio)return null;sr=a.sampling_rate;const d=a.audio;
@@ -1223,12 +1273,16 @@ async function perform(l){
 /* turn-taking: quick reactions jump in fast, a new thought gets a beat */
 const gapAfter=(l,n)=>!n?300:n.who==l.who?280+Math.random()*120:n.text.length<30?70+Math.random()*90:160+Math.random()*180;
 async function speakKokoro(l){
-  const a=await synth(l);const ctx=audioCtx();
+  let a=null;
+  if(CB.ok&&!l._forceK){const c=synthC(l);a=await Promise.race([c,wait(l._wait||1200).then(()=>'late')]);
+    if(a==='late'||!a){l._dead=true;CB.fb++;a=null}else{ENGINE='chatterbox';CB.said++}}
+  if(!a){a=await synthK(l);if(a)ENGINE='neural'}
+  const ctx=audioCtx();
   if(!a||!a.audio||!ctx||!sound)return false;
   const b=ctx.createBuffer(1,a.audio.length,a.sampling_rate);b.copyToChannel(a.audio,0);
-  const src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=VSET[l.who].pitch;src.connect(K.an);
+  const src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=a.cb?1:VSET[l.who].pitch;src.connect(K.an);
   K.who=l.who;
-  await new Promise(r=>{src.onended=r;src.start();setTimeout(r,b.duration/VSET[l.who].pitch*1000+1500)});
+  await new Promise(r=>{src.onended=r;src.start();setTimeout(r,b.duration/(a.cb?1:VSET[l.who].pitch)*1000+1500)});
   K.who=null;return true;
 }
 function speakBasic(l){
@@ -1237,7 +1291,7 @@ function speakBasic(l){
   if(!voices.length)loadV();
   return new Promise(res=>{
     let done=false;const fin=()=>{if(!done){done=true;clearTimeout(w);res()}};
-    const u=new SpeechSynthesisUtterance(spoken(rename(l.text)));const v=voices.length?voiceFor(l.who):null;if(v)u.voice=v;u.lang='en-US';ENGINE='built-in'+(v?' ('+v.name+')':' (default)');
+    const u=new SpeechSynthesisUtterance(untag(spoken(rename(l.text))));const v=voices.length?voiceFor(l.who):null;if(v)u.voice=v;u.lang='en-US';ENGINE='built-in'+(v?' ('+v.name+')':' (default)');
     u.pitch=l.who=='A'?.82:1.12;u.rate=l.who=='A'?1:1.06;
     u.onboundary=()=>{(l.who=='A'?A:B).pulse=1};u.onend=fin;u.onerror=fin;
     const w=setTimeout(()=>{speechSynthesis.cancel();fin()},words*650+5000);
@@ -1247,15 +1301,16 @@ function speakBasic(l){
 let ENGINE='none';
 function showDiag(){
   const d=document.createElement('div');d.id='diag';d.style.cssText='position:absolute;right:56px;top:160px;z-index:6;background:#000c;color:#fff;font:600 22px/1.3 Barlow,sans-serif;padding:10px 14px;border-radius:8px;max-width:760px';$('stage').append(d);
-  const t0=Date.now();const iv=setInterval(()=>{const c=K.ctx;d.textContent=`Sound check · audio ${c?c.state:'none'} · voice ${ENGINE} · device voices ${voices.length} · speaking ${tts?speechSynthesis.speaking:'n/a'} · sound ${sound?'on':'off'}`;if(Date.now()-t0>90000){clearInterval(iv);d.remove()}},500);
+  const t0=Date.now();const iv=setInterval(()=>{const c=K.ctx;d.textContent=`Sound check · audio ${c?c.state:'none'} · voice ${ENGINE} · device voices ${voices.length} · speaking ${tts?speechSynthesis.speaking:'n/a'} · sound ${sound?'on':'off'}${CB.ok?` · Chatterbox lines ${CB.said}, backup ${CB.fb}, saved ${CB.hits}`:''}`;if(Date.now()-t0>90000){clearInterval(iv);d.remove()}},500);
 }
-async function speak(l){if(K.ready&&sound){ENGINE='neural';if(await speakKokoro(l))return}await speakBasic(l)}
+async function speak(l){if((K.ready||CB.ok)&&sound){if(await speakKokoro(l))return}await speakBasic(l)}
 async function show(){
-  let seg=nextSeg();
+  let seg=nextSeg();if(seg[0])seg[0]._wait=25000;
   for(;;){
     const next=nextSeg();
     for(let i=0;i<seg.length;i++){
-      const l=seg[i];synth(l);synth(seg[i+1]||next[0]);
+      const l=seg[i];
+      if(CB.ok){for(const x of seg)synthC(x);for(const x of next)synthC(x)}else{synth(l);synth(seg[i+1]||next[0])}
       const a=l.who=='A'?A:B,o=l.who=='A'?B:A;
       a.talk=true;o.talk=false;if(l.gest)a.gest=2.2;
       if(l.gfx)showGfx(l.gfx);else hideGfx();
@@ -1263,16 +1318,16 @@ async function show(){
       if(l.breaking)showBreaking(l.breaking);else hideBreaking();
       if(l.city)showCard(l.city);cut(l.shot||'wide');
       document.documentElement.style.setProperty('--a',a.color);
-      l.text=rename(l.text);$('who').textContent=a.name;$('cap').textContent=l.text;$('lt').classList.remove('off');
+      l.text=rename(l.text);$('who').textContent=a.name;$('cap').textContent=untag(l.text);$('lt').classList.remove('off');
       await speak(l);a.talk=false;
-      await wait(K.ready?gapAfter(l,seg[i+1]):380);
+      await wait(K.ready||CB.ok?gapAfter(l,seg[i+1]):380);
     }
     $('lt').classList.add('off');await wait(700);
     seg=next;
   }
 }
 
-if(OPTS.has('debug'))window.__talk={perform,K,showGfx,segScope,segCity,segRound,segRank,segLocal,segSoCal,outlook,quip,spoken,chunksOf,chunkSpeed,pauseAfter,gapAfter,nextSeg,VSET,rename};
+if(OPTS.has('debug'))window.__talk={CB,performCB,untag,warmCB,perform,K,showGfx,segScope,segCity,segRound,segRank,segLocal,segSoCal,outlook,quip,spoken,chunksOf,chunkSpeed,pauseAfter,gapAfter,nextSeg,VSET,rename};
 /* ---------- start ---------- */
 let started=false;
 async function boot(){
@@ -1293,11 +1348,11 @@ for(const w of['A','B']){
   const sel=$('v'+w),pit=$('p'+w);
   sel.innerHTML=KOKORO_VOICES.map(v=>`<option value="${v}">${v.replace('_',' · ')}</option>`).join('');sel.value=VSET[w].voice;pit.value=VSET[w].pitch;
   sel.addEventListener('change',()=>{VSET[w].voice=sel.value;saveV()});pit.addEventListener('input',()=>{VSET[w].pitch=+pit.value;saveV()});
-  $('t'+w).addEventListener('click',async()=>{unlockAudio();if(!K.ready){vs('Voices are still loading…');return}
+  $('t'+w).addEventListener('click',async()=>{unlockAudio();if(!K.ready&&!CB.ok){vs('Voices are still loading…');return}
     const line={who:w,text:w=='A'?"I'm Gus Grey, and this is the weather. Brace yourselves!":"I'm June Sunny! The sky is doing something, and I have feelings about it."};await speakKokoro(line)});
 }
 $('locbtn').addEventListener('click',addLocal);
-boot();loadKokoro();
+boot();loadKokoro();findCB();
 })();
 </script>
 </body>
