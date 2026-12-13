@@ -100,7 +100,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #chart svg{width:100%;height:100%;overflow:visible}
 .rk{display:grid;grid-template-columns:1fr 1fr;gap:40px;height:100%}
 .rk h3{font:800 54px/1 "Barlow Condensed";margin:0 0 20px}
-.rr{display:grid;grid-template-columns:250px minmax(0,1fr) 130px;align-items:center;gap:16px;margin:0 0 22px;font:700 40px/1 "Barlow Condensed"}
+.rr{display:grid;grid-template-columns:220px minmax(0,1fr) 120px;align-items:center;gap:16px;margin:0 0 22px;font:700 40px/1 "Barlow Condensed"}
 .rr i{display:block;height:58px;border-radius:0 12px 12px 0}
 .rr span:last-child{text-align:right}
 #fact .fc{height:100%;display:grid;grid-template-columns:330px minmax(0,1fr);gap:50px;align-items:center;background:#041c2ecc;border-radius:24px;border:4px solid var(--sun);padding:40px 60px}
@@ -130,7 +130,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
 #gcard .lab{font:800 34px/1 "Barlow Condensed";color:var(--sun);margin-bottom:16px}
 #gcard .tx{font:600 48px/1.25 Barlow,sans-serif;white-space:pre-line}
 #socal .sc{height:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;align-content:center;background:#041c2ecc;border-radius:24px;border:4px solid var(--sun);padding:30px 50px}
-#socal .r{display:grid;grid-template-columns:60px 130px minmax(0,1fr) 110px;align-items:center;gap:14px;font:700 40px/1 "Barlow Condensed"}
+#socal .r{display:grid;grid-template-columns:56px 110px minmax(0,1fr) 100px;align-items:center;gap:14px;font:700 40px/1 "Barlow Condensed"}
 #socal .z{font:700 22px/1 "Barlow Condensed";color:var(--sun);text-transform:uppercase}
 #socal .r b{text-align:right}
 #travel .tv{height:100%;display:grid;grid-template-columns:1fr 1fr;gap:40px}
@@ -174,7 +174,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-13 · 27</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-13 · 28</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -1212,10 +1212,10 @@ function showChart(c){
 function showRank(){
   const s=[...CITIES].sort((a,b)=>b.t-a.t),hot=s.slice(0,6),cold=s.slice(-6).reverse(),mx=U(s[0].t),mn=U(s[s.length-1].t),sp=Math.max(1,mx-mn);
   const row=(c,col,w)=>`<div class="rr"><span>${esc(c.name)}</span><i style="width:${Math.max(6,w*100)}%;background:${col}"></i><span>${U(c.t)}${UL()}</span></div>`;
-  $('rank').innerHTML=`<div class="rk"><div><h3 style="color:#ff8a6a">BAKING</h3>${hot.map(c=>row(c,'linear-gradient(90deg,#ffc531,#ff6b4a)',(U(c.t)-mn)/sp)).join('')}</div><div><h3 style="color:#7fd3ff">FREEZING</h3>${cold.map(c=>row(c,'linear-gradient(90deg,#bfe9ff,#36c5f0)',(mx-U(c.t))/sp)).join('')}</div></div>`;
+  $('rank').innerHTML=`<div class="rk" style="grid-template-columns:300px 1fr 1fr;align-items:center">${logoImg(PANELLOGO.rank,'max-height:420px')}<div><h3 style="color:#ff8a6a">BAKING</h3>${hot.map(c=>row(c,'linear-gradient(90deg,#ffc531,#ff6b4a)',(U(c.t)-mn)/sp)).join('')}</div><div><h3 style="color:#7fd3ff">FREEZING</h3>${cold.map(c=>row(c,'linear-gradient(90deg,#bfe9ff,#36c5f0)',(mx-U(c.t))/sp)).join('')}</div></div>`;
 }
 function showFact(f){
-  $('fact').innerHTML=`<div class="fc"><div>${icon(f[0]=='Lightning'||f[0]=='Lightning count'||f[0]=='Thunder math'?95:f[0]=='Snowflakes'||f[0]=='Coldest ever'?73:f[0]=='Hottest ever'||f[0]=='Driest'?0:63,1,300)}</div><div><div class="lab">WEATHER FACT · ${esc(f[0].toUpperCase())}</div><div class="tx"></div></div></div>`;
+  $('fact').innerHTML=`<div class="fc"><div>${logoImg(PANELLOGO.fact,'max-height:440px')}<span style="display:none">${icon(f[0]=='Lightning'||f[0]=='Lightning count'||f[0]=='Thunder math'?95:f[0]=='Snowflakes'||f[0]=='Coldest ever'?73:f[0]=='Hottest ever'||f[0]=='Driest'?0:63,1,300)}</span></div><div><div class="lab">${esc(f[0].toUpperCase())}</div><div class="tx"></div></div></div>`;
   $('fact').querySelector('.tx').textContent=f[1];
 }
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -1243,13 +1243,16 @@ function sting(kind){
 const GT={word:'WEATHER WORD OF THE DAY',wind:'WIND WATCH',wyr:'WOULD YOU RATHER',clock:'AROUND THE CLOCK',socal:'SOCAL DESK',radar:'DOPPLER 9000',chart:'FORECAST-O-MATIC',rank:'THE BIG BOARD',fact:'WEATHER FACT',history:'WEATHER HISTORY VAULT',holiday:'HOLIDAY DESK',travel:'TRAVEL DESK',hottake:'HOT TAKES',scope:'WEATHERSCOPES'};
 /* segment logos sit inside the card (the title text stays in the top band) */
 const ASSET=location.port==='8004'?'https://www.yourweather.live/assets/':'../assets/';
-const SEGLOGO={scope:ASSET+'weatherscopes.png',hottake:ASSET+'hottake.png',clock:ASSET+'aroundtheclock.png',wyr:ASSET+'wouldyourather.png'};let CARDLOGO=null;
+const SEGLOGO={scope:ASSET+'weatherscopes.png',hottake:ASSET+'hottake.png',clock:ASSET+'aroundtheclock.png',wyr:ASSET+'wouldyourather.png',word:ASSET+'wordoftheday.png',holiday:ASSET+'holidaydesk.png',wind:ASSET+'windwatch.png'};
+const PANELLOGO={rank:ASSET+'bigboard.png',fact:ASSET+'weatherfact.png',travel:ASSET+'traveldesk.png',socal:ASSET+'socaldesk.png'};
+Object.values(PANELLOGO).forEach(u=>{const i=new Image();i.src=u});
+const logoImg=(u,css)=>`<img src="${u}" alt="" style="display:block;width:100%;object-fit:contain;filter:drop-shadow(0 10px 30px #0008);${css||''}" onerror="this.style.display='none'">`;let CARDLOGO=null;
 Object.values(SEGLOGO).forEach(u=>{const i=new Image();i.src=u});
 function showCardG(big,small,lab,tx){$('gcard').innerHTML=`<div class="fc"><div class="big"></div><div><div class="lab"></div><div class="tx"></div></div></div>`;const q=s=>$('gcard').querySelector(s);
   if(CARDLOGO){const im=document.createElement('img');im.src=CARDLOGO;im.alt='';im.style.cssText='display:block;width:100%;max-width:560px;max-height:420px;object-fit:contain;margin:0 auto;filter:drop-shadow(0 10px 30px #0008)';
     im.onerror=()=>{im.remove();q('.big').textContent=big;if(small){const e=document.createElement('small');e.textContent=small;q('.big').append(e)}};q('.big').append(im)}
   else{q('.big').textContent=big;if(small){const e=document.createElement('small');e.textContent=small;q('.big').append(e)}}q('.lab').textContent=lab;q('.tx').textContent=tx}
-function showTravel(g){$('travel').innerHTML=`<div class="tv"><div class="col go"><h3>PACK YOUR BAGS</h3><div class="city"></div><div class="wx">${icon(g.go.code,g.go.day,110)}<span></span></div></div><div class="col no"><h3>DO NOT GO</h3><div class="city"></div><div class="wx">${icon(g.no.code,g.no.day,110)}<span></span></div></div></div>`;
+function showTravel(g){$('travel').innerHTML=`<div class="tv" style="grid-template-columns:300px 1fr 1fr;align-items:center">${logoImg(PANELLOGO.travel,'max-height:420px')}<div class="col go" style="height:100%;box-sizing:border-box"><h3>PACK YOUR BAGS</h3><div class="city"></div><div class="wx">${icon(g.go.code,g.go.day,110)}<span></span></div></div><div class="col no" style="height:100%;box-sizing:border-box"><h3>DO NOT GO</h3><div class="city"></div><div class="wx">${icon(g.no.code,g.no.day,110)}<span></span></div></div></div>`;
   const c=$('travel').querySelectorAll('.city'),w=$('travel').querySelectorAll('.wx span');c[0].textContent=g.go.name;c[1].textContent=g.no.name;w[0].textContent=`${U(g.go.t)}${UL()} · ${WMO[g.go.code]}`;w[1].textContent=`${U(g.no.t)}${UL()} · ${WMO[g.no.code]}`}
 let bkOn=false;
 function showBreaking(g){if(!bkOn){bkOn=true;sting('breaking');if(g.city&&g.city.code>=95)setTimeout(()=>sting('thunder'),1400)}$('bktx').textContent=`${g.city.name.toUpperCase()} · ${WMO[g.city.code]||''} · ${U(g.city.t)}${UL()}`;$('breaking').classList.add('on')}
@@ -1270,7 +1273,7 @@ function showGfx(g){
   else if(g.type=='wyr')showCardG('?','WOULD YOU RATHER',(g.a.name+' or '+g.b.name).toUpperCase(),[g.a,g.b].map(c=>`${c.name}: ${U(c.t)}${UL()}, ${WMO[c.code]}`).join('\n'));
   else if(g.type=='clock')showCardG('24/7','AROUND THE CLOCK','RIGHT NOW AROUND THE WORLD',[g.am,g.lunch,g.night].filter(Boolean).map(c=>`${c.name}: ${local(c)}`).join('\n'));
   else if(g.type=='scope')showCardG('★','WEATHERSCOPES','TODAY\'S SIGNS',g.signs.map(([a,b])=>a+': weather twin '+b).join('\n'));
-  else if(g.type=='socal'){$('socal').innerHTML='<div class="sc">'+SOCAL.map(c=>`<div class="r">${icon(c.code,c.day,56)}<span class="z">${c.zone}</span><span>${esc(c.name)}</span><b>${U(c.t)}°</b></div>`).join('')+'</div>'}
+  else if(g.type=='socal'){$('socal').innerHTML='<div class="sc" style="grid-template-columns:280px 1fr 1fr">'+`<div style="grid-row:1/span ${Math.ceil(SOCAL.length/2)};align-self:center">${logoImg(PANELLOGO.socal,'max-height:440px')}</div>`+SOCAL.map(c=>`<div class="r">${icon(c.code,c.day,56)}<span class="z">${c.zone}</span><span>${esc(c.name)}</span><b>${U(c.t)}°</b></div>`).join('')+'</div>'}
   else if(g.type=='travel')showTravel(g);else showFact(g.fact);
 }
 function hideGfx(){if(!gfxKey)return;gfxKey=null;$('gfx').classList.remove('on');$('card').style.visibility='';clearInterval(rtimer)}
