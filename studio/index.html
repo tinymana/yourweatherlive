@@ -174,7 +174,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 20</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-13 · 21</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -1229,7 +1229,7 @@ function showGfx(g){
   if(key===gfxKey)return;gfxKey=key;
   const panel=['history','holiday','hottake','scope','word','wind','wyr','clock'].includes(g.type)?'gcard':g.type;sting({radar:'radar',hottake:'fire',scope:'sparkle',wind:'swoosh',clock:'swoosh',word:'sparkle',history:'vault',holiday:g.h&&g.h.k=='xmas'?'sleigh':'jingle',travel:'airport',socal:'swoosh'}[g.type]||'jingle');
   document.querySelectorAll('.gp').forEach(p=>p.classList.toggle('on',p.id==panel));
-  $('gtitle').textContent=GT[g.type];const LOGO={radar:['../assets/doppler9000.png',118,'Doppler 9000'],scope:['../assets/weatherscopes.png',150,'Weatherscopes'],history:['../assets/weatherhistory.png',150,'Weather History']}[g.type],isR=!!LOGO;if(LOGO){const gl=$('glogo');if(!gl.src.endsWith(LOGO[0].slice(2)))gl.src=LOGO[0];gl.style.height=LOGO[1]+'px';gl.alt=LOGO[2]}$('glogo').style.display=isR?'block':'none';$('gtitle').style.display=isR?'none':'';$('gfx').classList.add('on');$('card').style.visibility='hidden';
+  $('gtitle').textContent=GT[g.type];const LOGO={radar:['../assets/doppler9000.png',118,'Doppler 9000'],scope:['../assets/weatherscopes.png',150,'Weatherscopes'],history:['../assets/weatherhistory.png',150,'Weather History'],hottake:['../assets/hottake.png',150,'Hot Take'],clock:['../assets/aroundtheclock.png',150,'24/7 Around the Clock']}[g.type],isR=!!LOGO;if(LOGO){const gl=$('glogo');if(!gl.src.endsWith(LOGO[0].slice(2)))gl.src=LOGO[0];gl.style.height=LOGO[1]+'px';gl.alt=LOGO[2]}$('glogo').style.display=isR?'block':'none';$('gtitle').style.display=isR?'none':'';$('gfx').classList.add('on');$('card').style.visibility='hidden';
   if(g.type=='radar')showRadar(g.city);else if(g.type=='chart')showChart(g.city);else if(g.type=='rank')showRank();
   else if(g.type=='history')showCardG(String(g.h[2]),MONTHS[g.h[0]-1]+' '+g.h[1],g.h[3].toUpperCase(),g.h[4]);
   else if(g.type=='holiday')showCardG(String(g.h.days),g.h.days==1?'DAY TO GO':'DAYS TO GO',g.h.n.replace(/^the /,'').toUpperCase(),g.watch);
