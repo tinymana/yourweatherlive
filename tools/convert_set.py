@@ -33,6 +33,18 @@ def slim(name,ratio):
     log(nm,"verts",n,"->",len(d.data.vertices),"faces",len(d.data.polygons))
 slim('MOUTH RIG | Gus visemes',.32)
 slim('MOUTH RIG | June visemes',.16)
+# puppet bodies (no mouth shapes): plain decimate, before the armature so bone weights carry over
+for o in list(bpy.data.objects):
+    if o.type=='MESH' and 'textured surface' in o.name and not o.data.shape_keys:
+        n=len(o.data.vertices);md=o.modifiers.new('dec','DECIMATE');md.ratio=0.45
+        bpy.context.view_layer.objects.active=o
+        while o.modifiers.find('dec')>0:bpy.ops.object.modifier_move_up(modifier='dec')
+        bpy.ops.object.modifier_apply(modifier='dec')
+        for p in o.data.polygons:p.use_smooth=True
+        log(o.name,"body verts",n,"->",len(o.data.vertices))
+# the studio hides the 3D pressure lines (they're drawn on the screen now), so don't ship them
+for o in list(bpy.data.objects):
+    if o.name.startswith('Isobar'):bpy.data.objects.remove(o)
 for a in bpy.data.objects:
     if a.type=='ARMATURE' and a.animation_data:a.animation_data.action=None  # keep the static seated pose, no baked clip
 
