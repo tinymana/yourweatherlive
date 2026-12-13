@@ -14,10 +14,7 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
   $env:Path = (Join-Path $HOME ".local\bin") + ";" + $env:Path
 }
 $t = [int][double]::Parse((Get-Date -UFormat %s))
-# reuse the voice model already downloaded to C: instead of downloading 4 GB again
-$oldModel = Join-Path $HOME ".cache\huggingface\hub\models--ResembleAI--chatterbox-turbo"; $newHub = Join-Path $env:HF_HOME "hub"
-if ($env:YW_DIR -and (Test-Path $oldModel) -and -not (Test-Path (Join-Path $newHub "models--ResembleAI--chatterbox-turbo"))) {
-  New-Item -ItemType Directory -Force -Path $newHub | Out-Null; Write-Host "Moving the voice model to $newHub (frees about 4 GB on C:)..."; Move-Item $oldModel $newHub }
+# (the voice model downloads fresh into this folder on first start: faster than copying between drives)
 foreach ($f in "server.py","gus_ref.wav","june_ref.wav") { Invoke-WebRequest "$Base/$f`?$t" -OutFile $f -UseBasicParsing }
 function Step($what) { if ($LASTEXITCODE -ne 0) { Write-Host ""; Write-Host "STOPPED: $what failed (see the red text above). Send a screenshot of this window." -ForegroundColor Red; throw "install stopped" } }
 Write-Host "Setting up Python 3.11..."
