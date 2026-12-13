@@ -173,7 +173,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 17</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-12 · 18</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -404,7 +404,7 @@ function morphSet(root){
   return list;
 }
 /* mouth mix per puppet: June's round O is a sharp V, so she talks with a half-open AI plus her E spread */
-const MOUTH={A:{open:1,round:.7,spread:.5,cons:0},B:{open:.55,round:0,spread:.55,cons:.35}};
+const MOUTH={A:{open:1,round:.7,spread:.5,cons:0},B:{open:.75,round:0,spread:.55,cons:.35}};
 /* arm gestures: added on top of the seated pose; z is mirrored for the left arm */
 const POSES={rest:{},explain:s=>({[s]:{fx:-.6,fz:.15,ax:-.15}}),open:()=>({R:{fx:-.35,fz:.35},L:{fx:-.35,fz:.35}}),point:s=>({[s]:{fx:-.3,fz:.5,ax:-.35,az:.25}}),chest:s=>({[s]:{fx:-.45,ax:-.3}})};
 const QX=new THREE.Vector3(1,0,0),QZ=new THREE.Vector3(0,0,1),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
@@ -437,7 +437,7 @@ function driveModel(a,t,dt,blinking){
       set(m,m.closed,open<.06?.5:0)}
     else{set(m,m.open,open*mx.open);set(m,m.round,open*Math.max(0,w)*mx.round);
       set(m,m.spread,a===B?open*(.55+.45*Math.max(0,-w))*mx.spread/.55*.55:open*Math.max(0,-w)*mx.spread);
-      set(m,m.cons,open*Math.max(0,w)*mx.cons);set(m,m.closed,open<.05?.4:a.talk?0:.35)}
+      set(m,m.cons,open*Math.max(0,w)*mx.cons);set(m,m.closed,open<.05?.7:a.talk?0:.7)}
     set(m,m.blink,blinking?1:0);
     set(m,m.brow,a.talk?Math.max(0,Math.sin(t*1.7+a.ph))*.55:0);
   }
@@ -1263,10 +1263,10 @@ function mouthTrack(d,sr){
   const a=1-Math.exp(-2*Math.PI*700/sr),low=new Float32Array(d.length);let lp=0;for(let i=0;i<d.length;i++){lp+=a*(d[i]-lp);low[i]=lp}
   for(let k=0;k<n;k++){let e=0,el=0,z=0;const o=k*hop;for(let i=o;i<o+win;i++){const x=d[i];e+=x*x;el+=low[i]*low[i];if(i>o&&(x>=0)!==(d[i-1]>=0))z++}
     E[k]=Math.sqrt(e/win);L[k]=e>1e-9?el/e:0;Z[k]=z/win}
-  const srt=Array.from(E).sort((x,y)=>x-y),p95=srt[Math.floor(n*.95)]||1e-3,fl=p95*.12;
+  const srt=Array.from(E).sort((x,y)=>x-y),p95=srt[Math.floor(n*.85)]||1e-3,fl=p95*.1;
   const O=new Float32Array(n),R=new Float32Array(n),S=new Float32Array(n),F=new Float32Array(n);
   for(let k=0;k<n;k++){const fr=sstep(.12,.25,Z[k])*sstep(.45,.2,L[k]);
-    O[k]=Math.pow(Math.max(0,Math.min(1,(E[k]-fl)/(p95-fl))),.75)*(1-.6*fr);F[k]=fr*Math.min(1,E[k]/(fl*1.5));
+    O[k]=Math.pow(Math.max(0,Math.min(1,(E[k]-fl)/(p95-fl))),.6)*(1-.6*fr);F[k]=fr*Math.min(1,E[k]/(fl*1.5));
     R[k]=sstep(.89,.97,L[k])*(1-fr);S[k]=sstep(.78,.55,L[k])*(1-fr)}
   return{n,O,R,S,F,hop:.01};
 }
