@@ -23,7 +23,8 @@ SITE = "https://www.yourweather.live"
 DEVICE = os.environ.get("YW_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
 torch.set_num_threads(os.cpu_count() or 8)
 CLIPS = os.path.join(HERE, "clips"); os.makedirs(CLIPS, exist_ok=True)
-CACHE = os.path.join(HERE, "cache"); os.makedirs(CACHE, exist_ok=True)
+# YW_CACHE puts the saved lines on another drive (e.g. a big external one) when this one is short on space
+CACHE = os.environ.get("YW_CACHE") or os.path.join(HERE, "cache"); os.makedirs(CACHE, exist_ok=True)
 VOICE_VERSION = "v1"  # bump when the reference voices change, so old recordings aren't reused
 
 print(f"Loading Chatterbox Turbo on {DEVICE} (first run downloads the model)...", flush=True)
