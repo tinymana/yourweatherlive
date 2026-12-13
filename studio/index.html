@@ -174,7 +174,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-13 · 21</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-13 · 24</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -471,7 +471,10 @@ function driveModel(a,t,dt,blinking){
 
 /* ---------- the yourweather.live set (Gus & June), exported from Blender ---------- */
 const SMALL_DEV=IOS_DEV||/Android|Mobile/i.test(navigator.userAgent)||OPTS.has('lite');
-const SET_URL=SMALL_DEV?'../assets/set/yourweather_set_mobile.glb':'../assets/set/yourweather_set.glb';
+/* the streaming PC (studio opened from its voice server) gets the full-quality puppets; phones get the light set */
+const HQ=(location.port==='8004'||OPTS.has('hq'))&&!OPTS.has('lite');
+const SET_URL=HQ?'../assets/set/yourweather_set_hq.glb':SMALL_DEV?'../assets/set/yourweather_set_mobile.glb':'../assets/set/yourweather_set.glb';
+const NICE=!SMALL_DEV&&!OPTS.has('plain'); /* felt material, shadows and rim lights on computers */
 let SETMODE=false;
 const scv=document.createElement('canvas');scv.width=2048;scv.height=682;
 const stex=new THREE.CanvasTexture(scv);stex.encoding=THREE.sRGBEncoding;stex.flipY=false;
@@ -531,7 +534,19 @@ function loadSet(){
     spot('#ffd9a8',1.1,[-2.3,6.5,-1.6],[-2.6,3.6,.5],.7);
     spot('#ffd9a8',1.1,[2.9,6.5,-1.6],[2.5,3.6,.5],.7);
     const led=new THREE.PointLight('#ffb36b',.5,14);led.position.set(0,3.9,-2.4);scene.add(led);
+    if(NICE){
+      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      const key=spot('#fff4e6',.9,[0,8.5,7],[0,2.2,.3],.75);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=4;key.shadow.camera.near=2;key.shadow.camera.far=24;
+      spot('#9fc8ff',1.3,[-2.6,5.5,-3.2],[-2.6,3.4,.6],.5);   /* rim light behind Gus */
+      spot('#ffc8e6',1.2,[2.8,5.5,-3.2],[2.5,3.4,.6],.5);     /* rim light behind June */
+    }
     root.updateMatrixWorld(true);
+    /* sky backdrop wrapped around the back of the set (a curved cyclorama, like a real studio backdrop) */
+    if(!OPTS.has('nobackdrop')){const bb=new THREE.Box3().setFromObject(root),bc=bb.getCenter(new THREE.Vector3()),R=34;
+      new THREE.TextureLoader().load('../assets/set/backdrop.jpg',tx=>{tx.encoding=THREE.sRGBEncoding;tx.wrapS=THREE.RepeatWrapping;tx.repeat.x=-1;
+        const cyl=new THREE.Mesh(new THREE.CylinderGeometry(R,R,R*1.15,64,1,true,Math.PI*.55,Math.PI*.9),new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,color:new THREE.Color(.82,.82,.86),fog:false}));
+        cyl.position.set(bc.x,bc.y+R*.18,bc.z);cyl.name='Backdrop';scene.add(cyl);root.traverse(o=>{if(/^City[ _]?sky/.test(o.name))o.visible=false})})}
+    if(NICE)root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh){o.receiveShadow=true;o.castShadow=!/Satellite|Window|Tower|Sky/i.test(o.name)}});
     const V3=()=>new THREE.Vector3();
     gl.cameras.forEach(c=>{const n=c.name||'',p=c.getWorldPosition(V3()),d=c.getWorldDirection(V3()),sh={p,l:p.clone().addScaledVector(d,14),fov:c.fov};
       if(/Gus/.test(n))SHOTS.ma=sh;else if(/June/.test(n))SHOTS.mb=sh;else if(/overview/i.test(n))SHOTS.two=sh;else if(/Studio/.test(n)&&!SHOTS._wide){SHOTS.wide=sh;SHOTS._wide=1}});
@@ -552,6 +567,11 @@ function loadSet(){
       const arms={};for(const sd of['R','L']){const x={arm:bn('Arm'+sd),fore:bn('Forearm'+sd),hand:bn('Hand'+sd),cur:{}};[x.arm,x.fore,x.hand].forEach(b=>{if(b)b.userData.q0=b.quaternion.clone()});arms[sd]=x}
       // the Meshy texture maps mark the puppets as fully metallic: felt isn't metal, and without studio reflections (iPhone/iPad) metal renders black
       parts[k].forEach(o=>(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m)return;m.metalness=0;m.metalnessMap=null;m.roughness=Math.max(m.roughness||1,.8);m.envMapIntensity=.5;m.needsUpdate=true}));
+      /* felt: a soft fabric sheen catches the light at the edges like real puppet fleece */
+      if(NICE)parts[k].forEach(o=>{const conv=m=>{if(!m)return m;const f=new THREE.MeshPhysicalMaterial({map:m.map,normalMap:m.normalMap,color:m.color,roughness:.9,metalness:0,
+          side:m.side,transparent:m.transparent,alphaTest:m.alphaTest,skinning:true,morphTargets:!!m.morphTargets});
+        if(m.normalScale)f.normalScale.copy(m.normalScale);f.sheen=new THREE.Color(.09,.085,.08);f.envMapIntensity=.45;return f};
+        o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material);o.castShadow=true});
       const morphs=[].concat(...parts[k].map(o=>morphSet(o)));morphs.forEach(m=>m.o.morphTargetInfluences.fill(0));
       a.model={morphs,head,jaw:null,wrap:null,mixer:null,arms};
       a.name=NAMES[k].full.toUpperCase();
@@ -1229,7 +1249,7 @@ function showGfx(g){
   if(key===gfxKey)return;gfxKey=key;
   const panel=['history','holiday','hottake','scope','word','wind','wyr','clock'].includes(g.type)?'gcard':g.type;sting({radar:'radar',hottake:'fire',scope:'sparkle',wind:'swoosh',clock:'swoosh',word:'sparkle',history:'vault',holiday:g.h&&g.h.k=='xmas'?'sleigh':'jingle',travel:'airport',socal:'swoosh'}[g.type]||'jingle');
   document.querySelectorAll('.gp').forEach(p=>p.classList.toggle('on',p.id==panel));
-  $('gtitle').textContent=GT[g.type];const LOGO={radar:['../assets/doppler9000.png',118,'Doppler 9000'],scope:['../assets/weatherscopes.png',150,'Weatherscopes'],history:['../assets/weatherhistory.png',150,'Weather History'],hottake:['../assets/hottake.png',150,'Hot Take'],clock:['../assets/aroundtheclock.png',150,'24/7 Around the Clock']}[g.type],isR=!!LOGO;if(LOGO){const gl=$('glogo');if(!gl.src.endsWith(LOGO[0].slice(2)))gl.src=LOGO[0];gl.style.height=LOGO[1]+'px';gl.alt=LOGO[2]}$('glogo').style.display=isR?'block':'none';$('gtitle').style.display=isR?'none':'';$('gfx').classList.add('on');$('card').style.visibility='hidden';
+  $('gtitle').textContent=GT[g.type];const LOGO={radar:['../assets/doppler9000.png',118,'Doppler 9000'],scope:['../assets/weatherscopes.png',150,'Weatherscopes'],hottake:['../assets/hottake.png',150,'Hot Take'],clock:['../assets/aroundtheclock.png',150,'24/7 Around the Clock']}[g.type],isR=!!LOGO;if(LOGO){const gl=$('glogo');if(!gl.src.endsWith(LOGO[0].slice(2)))gl.src=LOGO[0];gl.style.height=LOGO[1]+'px';gl.alt=LOGO[2]}$('glogo').style.display=isR?'block':'none';$('gtitle').style.display=isR?'none':'';$('gfx').classList.add('on');$('card').style.visibility='hidden';
   if(g.type=='radar')showRadar(g.city);else if(g.type=='chart')showChart(g.city);else if(g.type=='rank')showRank();
   else if(g.type=='history')showCardG(String(g.h[2]),MONTHS[g.h[0]-1]+' '+g.h[1],g.h[3].toUpperCase(),g.h[4]);
   else if(g.type=='holiday')showCardG(String(g.h.days),g.h.days==1?'DAY TO GO':'DAYS TO GO',g.h.n.replace(/^the /,'').toUpperCase(),g.watch);
