@@ -38,6 +38,7 @@ lock = threading.Lock()
 last_live = [0.0]          # time of the last live (/tts) request, so warm-up stays out of the way
 warm_q = collections.deque()
 warm_seen = set()
+disk_full = [False]
 stats = {"made": 0, "hits": 0, "warmed": 0, "gen_s": 0.0, "audio_s": 0.0}
 
 def key(who, text):
@@ -64,9 +65,16 @@ def make(text, who):
     buf = io.BytesIO()
     sf.write(buf, audio, model.sr, format="WAV", subtype="PCM_16")
     data = buf.getvalue()
-    with open(p + ".tmp", "wb") as f:
-        f.write(data)
-    os.replace(p + ".tmp", p)
+    if not disk_full[0]:
+        try:
+            with open(p + ".tmp", "wb") as f:
+                f.write(data)
+            os.replace(p + ".tmp", p)
+        except OSError as e:  # e.g. the drive is full: keep talking, just stop saving
+            disk_full[0] = True
+            try: os.remove(p + ".tmp")
+            except OSError: pass
+            print("WARNING: can't save lines to disk (" + str(e) + "). Still talking, but not saving. Free up disk space.", flush=True)
     secs = len(audio) / model.sr
     stats["made"] += 1; stats["gen_s"] += gen; stats["audio_s"] += secs
     print(f"{who}: {secs:.1f}s of audio in {gen:.1f}s  | {text[:70]}", flush=True)
@@ -74,7 +82,7 @@ def make(text, who):
 
 def warm_worker():
     while True:
-        if not warm_q or time.time() - last_live[0] < 3:
+        if not warm_q or disk_full[0] or time.time() - last_live[0] < 3:
             time.sleep(0.5); continue
         who, text = warm_q.popleft()
         if os.path.exists(cache_path(who, text)):
