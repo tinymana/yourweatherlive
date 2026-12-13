@@ -157,7 +157,7 @@ def fetch_site(path):
     if hit and (not fresh or time.time() - hit[2] < 30):
         return hit[0], hit[1]
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ywl-voice"}), timeout=30) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ywl-voice"}), timeout=300) as r:
             body, ctype = r.read(), r.headers.get("Content-Type") or mimetypes.guess_type(path)[0] or "application/octet-stream"
         _files[path] = (body, ctype, time.time())
         return body, ctype
