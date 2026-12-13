@@ -5,6 +5,8 @@ $ErrorActionPreference = "Stop"
 $Dir = if ($env:YW_DIR) { $env:YW_DIR } else { Join-Path $HOME "yourweather-voice" }; $Base = "https://www.yourweather.live/voice"
 # keep everything big (voice model, Python, download cache) inside that folder too
 $env:HF_HOME = Join-Path $Dir "models"; $env:UV_CACHE_DIR = Join-Path $Dir "uv-cache"; $env:UV_PYTHON_INSTALL_DIR = Join-Path $Dir "python"
+# big downloads on Wi-Fi can stall: wait longer and retry more before giving up
+if (-not $env:UV_HTTP_TIMEOUT) { $env:UV_HTTP_TIMEOUT = "300" }; if (-not $env:UV_HTTP_RETRIES) { $env:UV_HTTP_RETRIES = "8" }
 Write-Host ""; Write-Host "=== yourweather.live voice server setup ===" -ForegroundColor Cyan; Write-Host "Installing into $Dir"; Write-Host ""
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null; Set-Location $Dir
 $env:Path = (Join-Path $HOME ".local\bin") + ";" + $env:Path
