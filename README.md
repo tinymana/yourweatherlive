@@ -51,12 +51,13 @@ City forecasts with place facts, the Doppler 9000 radar (live RainViewer frames 
 - US alerts: National Weather Service
 
 
-## Chatterbox voices (streaming Mac)
+## Chatterbox voices (streaming computer)
 
-Gus and June's expressive voices (laughs, sighs, gasps) run on the streaming Mac with Chatterbox Turbo.
+Gus and June's expressive voices (laughs, sighs, gasps) run on the streaming computer with Chatterbox Turbo.
 
-- Install or update: in Terminal, run `curl -fsSL https://www.yourweather.live/voice/install.sh | bash`. After that, double-click `~/yourweather-voice/start.command`.
-- Point OBS's browser source (or Chrome on that Mac) at **http://127.0.0.1:8004/studio/**. The voice server serves the studio there, so the page can reach the voices.
+- **Windows PC with an NVIDIA card (recommended, fast enough for every line live):** in PowerShell, run `irm https://www.yourweather.live/voice/install.ps1 | iex`. After that, double-click `start.bat` in your `yourweather-voice` folder.
+- Mac: in Terminal, run `curl -fsSL https://www.yourweather.live/voice/install.sh | bash`. After that, double-click `~/yourweather-voice/start.command`. A Mac is too slow to voice every line live, so many lines use the backup voices.
+- Point OBS's browser source (or Chrome on that computer) at **http://127.0.0.1:8004/studio/**. The voice server serves the studio there, so the page can reach the voices.
 - Every line is saved in `~/yourweather-voice/cache`. The show's fixed lines (banter, hot takes, jokes, reactions) are recorded in the background whenever the server is idle, which takes about 2 to 3 hours the first time.
 - Live lines are made ahead of time. A line that isn't ready in time uses the backup voices, so the show never stalls.
 - `http://127.0.0.1:8004/stats` shows how much is recorded.

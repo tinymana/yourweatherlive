@@ -19,8 +19,8 @@ from chatterbox.tts_turbo import ChatterboxTurboTTS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = "https://www.yourweather.live"
-# On this Mac the processor benchmarked ~4x faster than the graphics chip for this model.
-DEVICE = os.environ.get("YW_DEVICE", "cpu")
+# NVIDIA graphics card (Windows/Linux PC) when there is one; on a Mac the processor benchmarked ~4x faster than its graphics chip.
+DEVICE = os.environ.get("YW_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
 torch.set_num_threads(os.cpu_count() or 8)
 CLIPS = os.path.join(HERE, "clips"); os.makedirs(CLIPS, exist_ok=True)
 CACHE = os.path.join(HERE, "cache"); os.makedirs(CACHE, exist_ok=True)
@@ -181,6 +181,6 @@ def site(path: str):
     return Response(body, media_type=ctype, headers={"Cache-Control": "no-cache"})
 
 if __name__ == "__main__":
-    print("Voice server ready at http://127.0.0.1:8004", flush=True)
+    print(f"Voice server ready at http://127.0.0.1:8004  (running on {DEVICE})", flush=True)
     print("Studio with these voices: http://127.0.0.1:8004/studio/", flush=True)
-    uvicorn.run(app, host="127.0.0.1", port=8004, log_level="warning")
+    uvicorn.run(app, host=os.environ.get("YW_HOST", "127.0.0.1"), port=8004, log_level="warning")
