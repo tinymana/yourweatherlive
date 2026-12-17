@@ -580,7 +580,7 @@ function loadSet(){
       a.name=NAMES[k].full.toUpperCase();
       if(head){const hp=head.getWorldPosition(new THREE.Vector3());SHOTS[k=='A'?'a':'b']={p:new THREE.Vector3(hp.x*.95,hp.y+.8,hp.z+6.6),l:new THREE.Vector3(hp.x,hp.y+.3,hp.z),fov:26}}}
     SETMODE=true;$('card').style.display='none';
-    if(OPTS.has('debug'))window.__ywl={A,B,chars,SHOTS,cut,scene};
+    if(OPTS.has('debug'))window.__ywl={A,B,chars,SHOTS,cut,scene,cam,renderer};
     if(cardCity)drawScreen(cardCity);
     cut('wide');st('Studio set loaded');curtainOff();
     console.log('yourweather.live set loaded',Object.keys(chars),screen?'screen ok':'no screen');
