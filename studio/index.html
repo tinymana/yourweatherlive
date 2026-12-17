@@ -237,10 +237,6 @@ let LOCAL=null;
 const fillCity=(c,d)=>{c.t=Math.round(d.current.temperature_2m);c.code=d.current.weather_code;c.wind=Math.round(d.current.wind_speed_10m);c.hum=d.current.relative_humidity_2m;c.day=d.current.is_day;c.off=d.utc_offset_seconds;
   c.daily=d.daily.time.map((tm,k)=>({tm,code:d.daily.weather_code[k],hi:Math.round(d.daily.temperature_2m_max[k]),lo:Math.round(d.daily.temperature_2m_min[k]),pop:d.daily.precipitation_probability_max[k]||0}))};
 const OM=(lats,lons)=>`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
-async function loadSoCal(){
-  try{const r=await fetch(OM(SOCAL.map(c=>c.lat).join(','),SOCAL.map(c=>c.lon).join(',')));if(!r.ok)throw 0;const j=await r.json();(Array.isArray(j)?j:[j]).forEach((d,i)=>fillCity(SOCAL[i],d))}
-  catch(e){const base={beach:17,basin:20,inland:22,desert:24,mountains:6};SOCAL.forEach(c=>{const la=CITIES[0];c.t=base[c.zone]+Math.round(Math.random()*4-2);c.code=c.zone=='mountains'&&Math.random()<.4?71:[0,1,2,0][Math.floor(Math.random()*4)];c.wind=Math.round(5+Math.random()*20);c.hum=c.zone=='desert'?18:60;c.day=la.day;c.off=la.off;c.daily=la.daily.map(d=>({...d,hi:d.hi+(base[c.zone]-18),lo:d.lo+(base[c.zone]-18)}))})}
-}
 async function addLocal(){
   if(!navigator.geolocation){$('locst').textContent='Location is not available on this device';return}
   $('locst').textContent='Finding you…';
@@ -250,22 +246,33 @@ async function addLocal(){
     try{const d=await (await fetch(OM(lat,lon))).json();fillCity(c,d);LOCAL=c;$('locst').textContent=`Local forecast added for ${c.name}`}catch(e){$('locst').textContent='Could not load your local forecast'}
   },()=>{$('locst').textContent='Location permission was declined'},{timeout:15000,maximumAge:600000});
 }
-async function loadWeather(){
-  const q=k=>CITIES.map(c=>c[k]).join(',');
-  const url=`https://api.open-meteo.com/v1/forecast?latitude=${q('lat')}&longitude=${q('lon')}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
-  try{
-    const ctl=new AbortController();setTimeout(()=>ctl.abort(),9000);
-    const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw 0;
-    const j=await r.json();const arr=Array.isArray(j)?j:[j];
-    arr.forEach((d,i)=>{const c=CITIES[i];c.t=Math.round(d.current.temperature_2m);c.code=d.current.weather_code;c.wind=Math.round(d.current.wind_speed_10m);c.hum=d.current.relative_humidity_2m;c.day=d.current.is_day;c.off=d.utc_offset_seconds;
-      c.daily=d.daily.time.map((tm,k)=>({tm,code:d.daily.weather_code[k],hi:Math.round(d.daily.temperature_2m_max[k]),lo:Math.round(d.daily.temperature_2m_min[k]),pop:d.daily.precipitation_probability_max[k]||0}));});
-    demo=false;
-  }catch(e){fakeWeather();demo=true}
-  await loadSoCal();
-  if(LOCAL){try{fillCity(LOCAL,await (await fetch(OM(LOCAL.lat,LOCAL.lon))).json())}catch(e){}}
-  $('demo').style.display=demo?'block':'none';
-  ticker();
+/* Real numbers or none. When a check fails, the last real ones stay up and it tries again in 2 minutes. They're saved too, so a page that has just opened can use them.
+   Made-up numbers are only for previews away from the channel, and they say so on screen. */
+const ONAIR=/^(127\.0\.0\.1|localhost|(www\.)?yourweather\.live)$/.test(location.hostname)&&!OPTS.has('demo'),KEEP='ywl-weather';let got=0,retry=0;
+const F=['t','code','wind','hum','day','off','daily'],PLACES=()=>[...CITIES,...SOCAL];
+async function om(list){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+  try{const r=await fetch(OM(list.map(c=>c.lat).join(','),list.map(c=>c.lon).join(',')),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw Error('Open-Meteo '+r.status);const j=await r.json(),a=Array.isArray(j)?j:[j];
+    if(a.length!==list.length||a.some(d=>!Number.isFinite(d.current?.temperature_2m)||!(d.daily?.time?.length>=5)))throw Error('Open-Meteo sent half an answer');return a}finally{clearTimeout(t)}
 }
+function keepWeather(){try{localStorage.setItem(KEEP,JSON.stringify({at:got,c:PLACES().map(c=>[c.name,F.map(k=>c[k])])}))}catch(e){}}
+function keptWeather(){
+  try{const k=JSON.parse(localStorage.getItem(KEEP)),P=PLACES();if(!k||Date.now()-k.at>6*36e5||k.c.length!==P.length||k.c.some(([n],i)=>n!==P[i].name))return false;
+    k.c.forEach(([,v],i)=>F.forEach((f,n)=>P[i][f]=v[n]));got=k.at;return true}catch(e){return false}
+}
+async function loadWeather(){
+  clearTimeout(retry);
+  try{const a=await om(CITIES),b=await om(SOCAL);a.forEach((d,i)=>fillCity(CITIES[i],d));b.forEach((d,i)=>fillCity(SOCAL[i],d));got=Date.now();demo=false;keepWeather()}
+  catch(e){
+    console.warn('weather:',e);
+    if(!got&&!keptWeather()){if(ONAIR)return false;fakeWeather();fakeSoCal();demo=true}
+    else retry=setTimeout(loadWeather,2*60*1000);
+  }
+  if(LOCAL){try{fillCity(LOCAL,await (await fetch(OM(LOCAL.lat,LOCAL.lon))).json())}catch(e){}}
+  const old=!demo&&Date.now()-got>90*60*1000;$('demo').textContent=demo?'Sample numbers, not real weather':'Last checked '+new Date(got).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});$('demo').style.display=demo||old?'block':'none';
+  ticker();return true;
+}
+function fakeSoCal(){const base={beach:17,basin:20,inland:22,desert:24,mountains:6},la=CITIES[0];SOCAL.forEach(c=>{c.t=base[c.zone]+Math.round(Math.random()*4-2);c.code=c.zone=='mountains'&&Math.random()<.4?71:[0,1,2,0][Math.floor(Math.random()*4)];c.wind=Math.round(5+Math.random()*20);c.hum=c.zone=='desert'?18:60;c.day=la.day;c.off=la.off;c.daily=la.daily.map(d=>({...d,hi:d.hi+(base[c.zone]-18),lo:d.lo+(base[c.zone]-18)}))})}
 function fakeWeather(){
   const codes=[0,0,1,1,2,2,3,3,45,61,63,80,71,95];const now=new Date();
   CITIES.forEach(c=>{
@@ -1491,11 +1498,12 @@ async function show(){
   }
 }
 
-if(OPTS.has('debug'))window.__talk={mouthTrack,CB,performCB,untag,warmCB,perform,K,showGfx,segScope,segCity,segRound,segRank,segLocal,segSoCal,outlook,quip,spoken,chunksOf,chunkSpeed,pauseAfter,gapAfter,nextSeg,VSET,rename};
+if(OPTS.has('debug'))window.__talk={CITIES,SOCAL,loadWeather,mouthTrack,CB,performCB,untag,warmCB,perform,K,showGfx,segScope,segCity,segRound,segRank,segLocal,segSoCal,outlook,quip,spoken,chunksOf,chunkSpeed,pauseAfter,gapAfter,nextSeg,VSET,rename};
 /* ---------- start ---------- */
 let started=false;
 async function boot(){
-  await loadWeather();showCard(CITIES[0]);
+  while(!await loadWeather()){$('status').textContent='Waiting for the forecast…';await new Promise(r=>setTimeout(r,15000))}
+  showCard(CITIES[0]);
   $('status').textContent=demo?'Showing demo data in this preview':'Live weather loaded for '+CITIES.length+' cities';
   setInterval(()=>loadWeather(),30*60*1000); /* ~120 places: every 30 min keeps us inside Open-Meteo's free daily limit */
   requestAnimationFrame(tick);
