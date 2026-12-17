@@ -5,7 +5,7 @@
 - The studio sends its fixed lines to /warm; they are recorded in the background whenever the server is idle.
 - If this server is off, the studio falls back to its built-in voices.
 """
-import os, io, time, threading, hashlib, json, mimetypes, collections, urllib.request
+import os, io, time, shutil, threading, hashlib, json, mimetypes, collections, urllib.request
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 import torch, soundfile as sf
 from fastapi import FastAPI, Request
@@ -24,8 +24,18 @@ DEVICE = os.environ.get("YW_DEVICE") or ("cuda" if torch.cuda.is_available() els
 torch.set_num_threads(os.cpu_count() or 8)
 CLIPS = os.path.join(HERE, "clips"); os.makedirs(CLIPS, exist_ok=True)
 # YW_CACHE puts the saved lines on another drive (e.g. a big external one) when this one is short on space
-CACHE = os.environ.get("YW_CACHE") or os.path.join(HERE, "cache"); os.makedirs(CACHE, exist_ok=True)
-VOICE_VERSION = "v1"  # bump when the reference voices change, so old recordings aren't reused
+# If that drive stops working, lines are saved beside this file instead (while this drive has room to spare).
+LOCAL_CACHE = os.path.join(HERE, "cache")
+CACHES = []
+for d in (os.environ.get("YW_CACHE"), LOCAL_CACHE):
+    if d and d not in CACHES:
+        try:
+            os.makedirs(d, exist_ok=True); CACHES.append(d)
+        except OSError as e:
+            print(f"WARNING: can't use {d} for saved lines ({e}).", flush=True)
+ROOM = 5 * 1024**3         # leave at least this much free when falling back to the local folder
+RETRY_SAVING = 60          # seconds to wait before trying to save again after every folder failed
+VOICE_VERSION = "v2"  # bump when the reference voices change, so old recordings aren't reused
 
 print(f"Loading Chatterbox Turbo on {DEVICE} (first run downloads the model)...", flush=True)
 model = ChatterboxTurboTTS.from_pretrained(device=DEVICE)
@@ -39,14 +49,55 @@ lock = threading.Lock()
 last_live = [0.0]          # time of the last live (/tts) request, so warm-up stays out of the way
 warm_q = collections.deque()
 warm_seen = set()
-disk_full = [False]
+save_after = [0.0]         # when saving failed everywhere, the time to try again
 stats = {"made": 0, "hits": 0, "warmed": 0, "gen_s": 0.0, "audio_s": 0.0}
 
 def key(who, text):
     return hashlib.sha1(f"{VOICE_VERSION}|{who}|{text}".encode()).hexdigest()
 
-def cache_path(who, text):
-    return os.path.join(CACHE, key(who, text) + ".wav")
+def load_saved(who, text):
+    """A saved line's WAV bytes, or None. Skips files that are damaged or can't be read (they get made again)."""
+    name = key(who, text) + ".wav"
+    for d in CACHES:
+        try:
+            with open(os.path.join(d, name), "rb") as f:
+                data = f.read()
+            if len(data) > 1000 and data[:4] == b"RIFF" and int.from_bytes(data[4:8], "little") + 8 == len(data) and any(data[44:]):
+                return data
+        except OSError:
+            pass
+    return None
+
+def is_saved(who, text):
+    """Quick check (no reading) for the warm-up list."""
+    name = key(who, text) + ".wav"
+    for d in CACHES:
+        try:
+            if os.path.getsize(os.path.join(d, name)) > 1000:
+                return True
+        except OSError:
+            pass
+    return False
+
+def save_line(who, text, data):
+    if time.time() < save_after[0]:
+        return
+    name, why = key(who, text) + ".wav", "no folder to save in"
+    for i, d in enumerate(CACHES):
+        p = os.path.join(d, name)
+        try:
+            if i and shutil.disk_usage(d).free < ROOM:
+                why = f"{why}; {d} is nearly full"; continue
+            with open(p + ".tmp", "wb") as f:
+                f.write(data)
+            os.replace(p + ".tmp", p)
+            return
+        except OSError as e:
+            why = str(e)
+            try: os.remove(p + ".tmp")
+            except OSError: pass
+    save_after[0] = time.time() + RETRY_SAVING
+    print(f"WARNING: can't save lines to disk ({why}). Still talking. Trying again in {RETRY_SAVING} seconds.", flush=True)
 
 def synth(text, who="A"):
     with lock:
@@ -57,25 +108,15 @@ def synth(text, who="A"):
 
 def make(text, who):
     """Return WAV bytes for a line, from the cache or freshly made (and then cached)."""
-    p = cache_path(who, text)
-    if os.path.exists(p):
+    saved = load_saved(who, text)
+    if saved:
         stats["hits"] += 1
-        with open(p, "rb") as f:
-            return f.read(), True, 0.0
+        return saved, True, 0.0
     audio, gen = synth(text, who)
     buf = io.BytesIO()
     sf.write(buf, audio, model.sr, format="WAV", subtype="PCM_16")
     data = buf.getvalue()
-    if not disk_full[0]:
-        try:
-            with open(p + ".tmp", "wb") as f:
-                f.write(data)
-            os.replace(p + ".tmp", p)
-        except OSError as e:  # e.g. the drive is full: keep talking, just stop saving
-            disk_full[0] = True
-            try: os.remove(p + ".tmp")
-            except OSError: pass
-            print("WARNING: can't save lines to disk (" + str(e) + "). Still talking, but not saving. Free up disk space.", flush=True)
+    save_line(who, text, data)
     secs = len(audio) / model.sr
     stats["made"] += 1; stats["gen_s"] += gen; stats["audio_s"] += secs
     print(f"{who}: {secs:.1f}s of audio in {gen:.1f}s  | {text[:70]}", flush=True)
@@ -83,10 +124,10 @@ def make(text, who):
 
 def warm_worker():
     while True:
-        if not warm_q or disk_full[0] or time.time() - last_live[0] < 3:
+        if not warm_q or time.time() < save_after[0] or time.time() - last_live[0] < 3:
             time.sleep(0.5); continue
         who, text = warm_q.popleft()
-        if os.path.exists(cache_path(who, text)):
+        if is_saved(who, text):
             continue
         try:
             make(text, who); stats["warmed"] += 1
@@ -108,12 +149,20 @@ async def local_network(request: Request, call_next):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "engine": "chatterbox-turbo", "device": DEVICE, "voices": list(VOICES)}
+    return {"ok": True, "voice_version": VOICE_VERSION, "engine": "chatterbox-turbo", "device": DEVICE, "voices": list(VOICES)}
+
+def count_saved():
+    n = 0
+    for d in CACHES:
+        try: n += sum(f.endswith(".wav") for f in os.listdir(d))
+        except OSError: pass
+    return n
 
 @app.get("/stats")
 def get_stats():
     rt = stats["gen_s"] / stats["audio_s"] if stats["audio_s"] else None
-    return {**stats, "warm_queue": len(warm_q), "cached_lines": len(os.listdir(CACHE)),
+    return {**stats, "warm_queue": len(warm_q), "cached_lines": count_saved(),
+            "saving": time.time() >= save_after[0],
             "seconds_per_audio_second": round(rt, 2) if rt else None, "device": DEVICE}
 
 @app.post("/device")
@@ -152,7 +201,7 @@ def warm(body: dict):
     for it in body.get("items", [])[:20000]:
         who, text = it.get("who", "A"), (it.get("text") or "").strip()[:600]
         k = (who, text)
-        if not text or k in warm_seen or os.path.exists(cache_path(who, text)):
+        if not text or k in warm_seen or is_saved(who, text):
             continue
         warm_seen.add(k); warm_q.append(k); added += 1
     return {"queued": added, "warm_queue": len(warm_q)}
@@ -190,6 +239,6 @@ def site(path: str):
     return Response(body, media_type=ctype, headers={"Cache-Control": "no-cache"})
 
 if __name__ == "__main__":
-    print(f"Voice server ready at http://127.0.0.1:8004  (running on {DEVICE})", flush=True)
+    print(f"Voices {VOICE_VERSION}. Voice server ready at http://127.0.0.1:8004  (running on {DEVICE})", flush=True)
     print("Studio with these voices: http://127.0.0.1:8004/studio/", flush=True)
     uvicorn.run(app, host=os.environ.get("YW_HOST", "127.0.0.1"), port=8004, log_level="warning")

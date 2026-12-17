@@ -174,7 +174,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
   <button id="go">GO LIVE</button>
   <div id="status">Loading world weather…</div>
   <div id="vstatus">Loading anchor voices…</div>
-  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-13 · 29</div>
+  <div id="build" style="font:600 18px/1 'Barlow Condensed';opacity:.5">Build 2026-12-16 · 30</div>
   <div id="setstatus" style="font:600 26px/1 'Barlow Condensed';opacity:.8">Loading studio set…</div>
 </div>
 <button id="mute">Sound on</button>
@@ -1318,9 +1318,9 @@ const CB={ok:false,base:'',q:[],busy:false,hits:0,miss:0,fb:0,said:0,dev:''};
 const TAGS=/\s*\[(laugh|chuckle|sigh|gasp|groan|cough|sniff|clear throat|shush)\]\s*/gi;
 const untag=t=>t.replace(TAGS,' ').replace(/\s{2,}/g,' ').trim();
 async function findCB(){
-  if(OPTS.has('nocb')||IOS_DEV)return;
+  if(CB.ok||OPTS.has('nocb')||IOS_DEV)return;
   for(const b of location.port==='8004'?['']:['http://127.0.0.1:8004']){
-    try{const r=await Promise.race([fetch(b+'/health',{cache:'no-store'}),wait(1500).then(()=>{throw new Error('timeout')})]);const j=await r.json();
+    try{const r=await Promise.race([fetch(b+'/health',{cache:'no-store'}),wait(5000).then(()=>{throw new Error('timeout')})]);const j=await r.json();
       if(j.engine){CB.ok=true;CB.base=b;CB.dev=j.device;vs($('vstatus').textContent);warmCB();return}}catch(e){}
   }
 }
@@ -1516,7 +1516,7 @@ for(const w of['A','B']){
     const line={who:w,text:w=='A'?"I'm Gus Grey, and this is the weather. Brace yourselves!":"I'm June Sunny! The sky is doing something, and I have feelings about it."};await speakKokoro(line)});
 }
 $('locbtn').addEventListener('click',addLocal);
-boot();loadKokoro();findCB();
+boot();loadKokoro();findCB();setInterval(()=>{if(location.port==='8004'||CB.dev)findCB()},20000); /* keeps looking, so Gus and June get their own voices back after the voice server restarts */
 })();
 </script>
 </body>
