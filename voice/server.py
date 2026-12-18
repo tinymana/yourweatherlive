@@ -35,7 +35,7 @@ for d in (os.environ.get("YW_CACHE"), LOCAL_CACHE):
             print(f"WARNING: can't use {d} for saved lines ({e}).", flush=True)
 ROOM = 5 * 1024**3         # leave at least this much free when falling back to the local folder
 RETRY_SAVING = 60          # seconds to wait before trying to save again after every folder failed
-SERVER_VERSION = "2026-12-18"
+SERVER_VERSION = "2026-12-18 2"
 VOICE_VERSION = "v2"  # bump when the reference voices change, so old recordings aren't reused
 
 print(f"Loading Chatterbox Turbo on {DEVICE} (first run downloads the model)...", flush=True)
@@ -135,9 +135,15 @@ def make(text, who):
     print(f"{who}: {secs:.1f}s of audio in {gen:.1f}s  | {text[:70]}", flush=True)
     return data, False, gen
 
+HOLD = os.environ.get("TPN_HOLD", "")
+def held():
+    """The TPN Control Center keeps this file fresh while the stream needs the graphics card. Until it stops, only lines that are being said now are made."""
+    try: return bool(HOLD) and time.time() - os.path.getmtime(HOLD) < 30
+    except OSError: return False
+
 def warm_worker():
     while True:
-        if not warm_q or time.time() < save_after[0] or time.time() - last_live[0] < 3:
+        if not warm_q or time.time() < save_after[0] or time.time() - last_live[0] < 3 or held():
             time.sleep(0.5); continue
         who, text = warm_q.popleft()
         if is_saved(who, text):
