@@ -35,6 +35,7 @@ for d in (os.environ.get("YW_CACHE"), LOCAL_CACHE):
             print(f"WARNING: can't use {d} for saved lines ({e}).", flush=True)
 ROOM = 5 * 1024**3         # leave at least this much free when falling back to the local folder
 RETRY_SAVING = 60          # seconds to wait before trying to save again after every folder failed
+SERVER_VERSION = "2026-12-18"
 VOICE_VERSION = "v2"  # bump when the reference voices change, so old recordings aren't reused
 
 print(f"Loading Chatterbox Turbo on {DEVICE} (first run downloads the model)...", flush=True)
@@ -55,6 +56,12 @@ stats = {"made": 0, "hits": 0, "warmed": 0, "gen_s": 0.0, "audio_s": 0.0}
 def key(who, text):
     return hashlib.sha1(f"{VOICE_VERSION}|{who}|{text}".encode()).hexdigest()
 
+settled = set()
+def sounds_right(text, secs):
+    """Now and then a take rambles on, or stops short. Either one is far too long or too short for its words."""
+    n = len(text)
+    return n * .028 < secs < 2.2 + n * .15
+
 def load_saved(who, text):
     """A saved line's WAV bytes, or None. Skips files that are damaged or can't be read (they get made again)."""
     name = key(who, text) + ".wav"
@@ -62,7 +69,7 @@ def load_saved(who, text):
         try:
             with open(os.path.join(d, name), "rb") as f:
                 data = f.read()
-            if len(data) > 1000 and data[:4] == b"RIFF" and int.from_bytes(data[4:8], "little") + 8 == len(data) and any(data[44:]):
+            if len(data) > 1000 and data[:4] == b"RIFF" and int.from_bytes(data[4:8], "little") + 8 == len(data) and any(data[44:]) and (name in settled or sounds_right(text, (len(data) - 44) / 2 / model.sr)):
                 return data
         except OSError:
             pass
@@ -112,7 +119,13 @@ def make(text, who):
     if saved:
         stats["hits"] += 1
         return saved, True, 0.0
-    audio, gen = synth(text, who)
+    gen, best = 0.0, None
+    for _ in range(3):
+        audio, g = synth(text, who); gen += g; secs = len(audio) / model.sr
+        if sounds_right(text, secs): break
+        print(f"{who}: that take was {secs:.1f}s, so here's another  | {text[:70]}", flush=True); fit = abs(secs - len(text) / 14)
+        if best is None or fit < best[0]: best = (fit, audio)
+    else: audio = best[1]; settled.add(key(who, text) + ".wav")        # three tries is enough: keep the best of them
     buf = io.BytesIO()
     sf.write(buf, audio, model.sr, format="WAV", subtype="PCM_16")
     data = buf.getvalue()
@@ -149,7 +162,7 @@ async def local_network(request: Request, call_next):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "voice_version": VOICE_VERSION, "engine": "chatterbox-turbo", "device": DEVICE, "voices": list(VOICES)}
+    return {"ok": True, "server_version": SERVER_VERSION, "voice_version": VOICE_VERSION, "engine": "chatterbox-turbo", "device": DEVICE, "voices": list(VOICES)}
 
 def count_saved():
     n = 0

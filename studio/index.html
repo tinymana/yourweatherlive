@@ -1343,19 +1343,24 @@ async function cbPump(){
   CB.busy=false;
 }
 const cbText=l=>spoken(rename(l.text));
+/* a word or two on its own comes out of Chatterbox sounding like somebody else, so it's said together with the sentence next to it */
+const cbParts=t=>{const P=chunksOf(t,false),out=[],tiny=x=>x.replace(/\[[a-z ]+\]/gi,'').trim().length<14;let hold='';
+  P.forEach((x,i)=>{x=hold?hold+' '+x:x;hold='';if(tiny(x)&&i<P.length-1)hold=x;else if(tiny(x)&&out.length)out[out.length-1]+=' '+x;else out.push(x)});return out};
+/* every take at the same loudness, so the two of them don't jump up and down from sentence to sentence */
+const cbLevel=d=>{let s=0,n=0,k=0;for(const x of d){const a=Math.abs(x);if(a>.02){s+=a*a;n++}if(a>k)k=a}if(n<500)return d;const g=Math.min(2.2,Math.max(.45,.125/Math.sqrt(s/n)),.95/k);return d.map(x=>x*g)};
 async function performCB(l){
-  const parts=chunksOf(cbText(l),false),sr=24000,dead=()=>l._dead,ps=parts.map(x=>cbChunk(l.who,x,dead)),takes=[];
+  const parts=cbParts(cbText(l)),sr=24000,dead=()=>l._dead,ps=parts.map(x=>cbChunk(l.who,x,dead)),takes=[];
   for(let i=0;i<parts.length;i++){const d=await ps[i];if(!d||l._dead)return null;
     let s0=0,s1=d.length-1;while(s0<d.length&&Math.abs(d[s0])<.01)s0++;while(s1>s0&&Math.abs(d[s1])<.01)s1--;
     s0=Math.max(0,s0-Math.round(sr*.02));s1=Math.min(d.length,s1+Math.round(sr*.08));
-    takes.push([d.subarray(s0,s1),i<parts.length-1?Math.round(sr*pauseAfter(parts[i])):Math.round(sr*.04)])}
+    takes.push([cbLevel(d.subarray(s0,s1)),i<parts.length-1?Math.round(sr*pauseAfter(parts[i])):Math.round(sr*.04)])}
   const lead=Math.round(sr*.03),n=takes.reduce((t,[d,p])=>t+d.length+p,lead),out=new Float32Array(n);let o=lead;
   for(const [d,p] of takes){out.set(d,o);o+=d.length+p}
   return{audio:out,sampling_rate:sr,cb:true};
 }
 /* the show's fixed lines, recorded in the background while the server is idle (most-used first) */
 function warmCB(){
-  const items=[],add=(who,t)=>{if(!t||/\{/.test(t))return;for(const x of chunksOf(spoken(rename(t)),false))items.push({who,text:x})},both=t=>{add('A',t);add('B',t)};
+  const items=[],add=(who,t)=>{if(!t||/\{/.test(t))return;for(const x of cbParts(spoken(rename(t))))items.push({who,text:x})},both=t=>{add('A',t);add('B',t)};
   for(const b of BANTER)for(const [w,t] of b)add(w,t);
   for(const o of OPEN)for(const [w,t] of o)add(w,t);
   for(const [,ls] of HOTTAKES)for(const [w,t] of ls)add(w,t);
@@ -1444,7 +1449,7 @@ async function perform(l){
 const gapAfter=(l,n)=>!n?300:n.who==l.who?280+Math.random()*120:n.text.length<30?70+Math.random()*90:160+Math.random()*180;
 async function speakKokoro(l){
   let a=null;
-  if(CB.ok&&!l._forceK){const c=synthC(l);a=await Promise.race([c,wait(l._wait||1200).then(()=>'late')]);
+  if(CB.ok&&!l._forceK){const c=synthC(l);a=await Promise.race([c,wait(l._wait||10000).then(()=>'late')   /* a short silence beats a stranger's voice: the backup only steps in when the line really isn't coming */]);
     if(a==='late'||!a){l._dead=true;CB.fb++;a=null}else{ENGINE='chatterbox';CB.said++}}
   if(!a){a=await synthK(l);if(a)ENGINE='neural'}
   const ctx=audioCtx();
